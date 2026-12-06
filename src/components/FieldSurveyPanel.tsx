@@ -73,12 +73,12 @@ interface FieldSurveyPanelProps {
     building: CampusBuildingEntry,
     newSpace: CampusSpace | null,
     surveyorLabel?: string
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
   onCloudDeleteSpace?: (spaceId: string) => Promise<void>;
   onCloudSyncBatch?: (
     buildingsToSync: CampusBuildingEntry[],
     uploaderLabel?: string
-  ) => Promise<{buildingsSynced: number; spacesSynced: number}>;
+  ) => Promise<{buildingsSynced: number; spacesSynced: number; ok?: boolean}>;
   hasLocalChanges?: boolean;
   onResetToBase?: () => void;
 }
@@ -444,18 +444,22 @@ export function FieldSurveyPanel({
     setGpsError(null);
     onClearPickedCoords?.();
     setShowExtras(false);
-    setLastSavedNotice(
-      cloudUser
-        ? `${savedSummary} guardado en la nube. Listo para el siguiente punto.`
-        : `${savedSummary} (solo local). Listo para el siguiente punto.`
-    );
     setPhase('walk');
 
     if (cloudUser && savedBuildingForCloud && onCloudSaveSurveyPoint) {
-      await onCloudSaveSurveyPoint(
+      const ok = await onCloudSaveSurveyPoint(
         savedBuildingForCloud,
         newSpace,
         surveyorName.trim() || undefined
+      );
+      setLastSavedNotice(
+        ok !== false
+          ? `${savedSummary} guardado en la nube. Listo para el siguiente punto.`
+          : `${savedSummary} guardado localmente (sin conexión a la nube).`
+      );
+    } else {
+      setLastSavedNotice(
+        `${savedSummary} guardado localmente (conecta Google arriba para subir a la nube).`
       );
     }
   };

@@ -314,7 +314,8 @@ export function subscribeCampusCloudData(
   onUpdate: (
     cloudBuildings: Map<string, CloudBuildingDoc>,
     cloudSpaces: Map<string, CloudSpaceDoc>
-  ) => void
+  ) => void,
+  onError?: (message: string) => void
 ): () => void {
   let latestBuildings = new Map<string, CloudBuildingDoc>();
   let latestSpaces = new Map<string, CloudSpaceDoc>();
@@ -328,6 +329,18 @@ export function subscribeCampusCloudData(
     where('visibility', '==', 'public')
   );
 
+  const reportError = (err: unknown, path: string) => {
+    console.error(`Firestore LIST error (${path}):`, err);
+    if (onError) {
+      const msg = err instanceof Error ? err.message : String(err);
+      onError(
+        msg.includes('permission') || msg.includes('PERMISSION_DENIED')
+          ? 'Sin permisos para leer la nube de Firebase.'
+          : 'No se pudo sincronizar la nube en este momento.'
+      );
+    }
+  };
+
   const unsubBuildings = onSnapshot(
     buildingsQuery,
     (snapshot) => {
@@ -340,7 +353,7 @@ export function subscribeCampusCloudData(
       onUpdate(latestBuildings, latestSpaces);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'campusBuildings');
+      reportError(error, 'campusBuildings');
     }
   );
 
@@ -356,7 +369,7 @@ export function subscribeCampusCloudData(
       onUpdate(latestBuildings, latestSpaces);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'campusSpaces');
+      reportError(error, 'campusSpaces');
     }
   );
 

@@ -8,6 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   FileUp,
+  LocateFixed,
   LogOut,
   Plus,
   RotateCcw,
@@ -47,11 +48,11 @@ interface ContributeModalProps {
   cloudError?: string | null;
   onSignInGoogle?: () => Promise<void>;
   onSignOutGoogle?: () => Promise<void>;
-  onCloudSaveBuilding?: (building: CampusBuildingEntry) => Promise<void>;
+  onCloudSaveBuilding?: (building: CampusBuildingEntry) => Promise<boolean | void>;
   onCloudSyncBatch?: (
     buildingsToSync: CampusBuildingEntry[],
     uploaderLabel?: string
-  ) => Promise<{buildingsSynced: number; spacesSynced: number}>;
+  ) => Promise<{buildingsSynced: number; spacesSynced: number; ok?: boolean}>;
 }
 
 const CATEGORIES: BuildingCategory[] = [
@@ -111,7 +112,15 @@ export function ContributeModal({
   const [selectedId, setSelectedId] = useState<string>('__new__');
   const [draft, setDraft] = useState<CampusBuildingEntry>(createEmptyBuilding);
   const [copied, setCopied] = useState(false);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<{
+    kind: 'success' | 'warn';
+    text: string;
+  } | null>(null);
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
+  const [coordPasteInput, setCoordPasteInput] = useState('');
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [mergeStatus, setMergeStatus] = useState<{
     summary: string;
     errors: string[];
@@ -166,7 +175,93 @@ export function ContributeModal({
     }
   }, [pickedCoords]);
 
+  useEffect(() => {
+    if (draft.customLatLng) {
+      setLatInput(String(draft.customLatLng.lat));
+      setLngInput(String(draft.customLatLng.lng));
+    } else {
+      setLatInput('');
+      setLngInput('');
+    }
+  }, [draft.customLatLng]);
+
   if (!isOpen) return null;
+
+  const applyManualLatLng = (nextLatStr: string, nextLngStr: string) => {
+    setLatInput(nextLatStr);
+    setLngInput(nextLngStr);
+    const lat = Number.parseFloat(nextLatStr.trim());
+    const lng = Number.parseFloat(nextLngStr.trim());
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      setDraft((prev) => ({
+        ...prev,
+        customLatLng: {
+          lat: Number(lat.toFixed(7)),
+          lng: Number(lng.toFixed(7)),
+        },
+      }));
+    }
+  };
+
+  const handlePasteCoords = (raw: string) => {
+    setCoordPasteInput(raw);
+    const match = raw.match(/(-?\d{1,3}\.\d+)\s*[,;\s]+\s*(-?\d{1,3}\.\d+)/);
+    if (!match) return;
+    const lat = Number.parseFloat(match[1]);
+    const lng = Number.parseFloat(match[2]);
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      const coords = {
+        lat: Number(lat.toFixed(7)),
+        lng: Number(lng.toFixed(7)),
+      };
+      setLatInput(String(coords.lat));
+      setLngInput(String(coords.lng));
+      setDraft((prev) => ({...prev, customLatLng: coords}));
+      setGpsError(null);
+    }
+  };
+
+  const handleCaptureCurrentGps = () => {
+    if (!navigator.geolocation) {
+      setGpsError('Tu navegador no soporta geolocalización GPS.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsLoading(false);
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(7)),
+          lng: Number(pos.coords.longitude.toFixed(7)),
+        };
+        setDraft((prev) => ({...prev, customLatLng: coords}));
+      },
+      (err) => {
+        setGpsLoading(false);
+        setGpsError(
+          err.code === 1
+            ? 'Permiso GPS denegado. Puedes escribir las coordenadas o marcar en el mapa.'
+            : 'No se pudo obtener señal GPS. Escribe las coordenadas o marca en el mapa.'
+        );
+      },
+      {enableHighAccuracy: true, maximumAge: 0, timeout: 12000}
+    );
+  };
 
   const handleSelectExisting = (id: string) => {
     setSelectedId(id);
@@ -219,22 +314,28 @@ export function ContributeModal({
 
   const handleSave = async () => {
     if (!draft.name.trim()) return;
+    const cleanCode = draft.code.trim() || 'ITD';
+    const cleanName = draft.name.trim();
     const cleaned: CampusBuildingEntry = {
       ...draft,
       id:
         selectedId === '__new__'
-          ? `itd-${draft.name
+          ? `itd-${cleanName
               .toLowerCase()
               .normalize('NFD')
               .replace(/[\u0300-\u036f]/g, '')
               .replace(/[^a-z0-9]+/g, '-')
               .replace(/^-|-$/g, '') || Date.now().toString(36)}`
           : draft.id,
-      code: draft.code.trim() || 'ITD',
-      name: draft.name.trim(),
+      code: cleanCode,
+      name: cleanName,
       description:
         draft.description.trim() ||
         'Área del campus actualizada por la comunidad estudiantil.',
+      matchKeywords:
+        draft.matchKeywords.length > 0
+          ? draft.matchKeywords
+          : [cleanName.toLowerCase(), cleanCode.toLowerCase()],
       updatedAt: new Date().toISOString().slice(0, 10),
       spaces: draft.spaces.filter((s) => s.name.trim().length > 0),
     };
@@ -250,16 +351,25 @@ export function ContributeModal({
     onClearPickedCoords();
 
     if (cloudUser && onCloudSaveBuilding) {
-      await onCloudSaveBuilding(cleaned);
+      const ok = await onCloudSaveBuilding(cleaned);
       setSavedNotice(
-        'Guardado y sincronizado en la nube. Ya es visible para todos en el mapa.'
+        ok !== false
+          ? {
+              kind: 'success',
+              text: 'Guardado y sincronizado en la nube. Ya es visible para todos en el mapa.',
+            }
+          : {
+              kind: 'warn',
+              text: 'Guardado localmente, pero falló la sincronización con la nube. Revisa tu conexión o sesión Google.',
+            }
       );
     } else {
-      setSavedNotice(
-        'Guardado localmente. Conecta Google para sincronizarlo en la nube o expórtalo.'
-      );
+      setSavedNotice({
+        kind: 'warn',
+        text: 'Guardado solo en este navegador. Conecta Google arriba ("Conectar Google (Nube)") para que aparezca a todos en la web y en Vercel.',
+      });
     }
-    setTimeout(() => setSavedNotice(null), 4000);
+    setTimeout(() => setSavedNotice(null), 5000);
   };
 
   const exportJson = buildDirectoryExportJson(buildings);
@@ -449,6 +559,12 @@ export function ContributeModal({
           </div>
         </div>
 
+        {cloudError && (
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs font-medium text-amber-950">
+            {cloudError}
+          </div>
+        )}
+
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {tab === 'editor' && (
@@ -551,40 +667,97 @@ export function ContributeModal({
                 />
               </div>
 
-              {/* Coordinates Picker */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">
-                    Ubicación exacta en Google Maps
+              {/* Coordinates Picker (Map Click, Manual Lat/Lng, or Live GPS) */}
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">
+                      Ubicación exacta (Mapa o Coordenadas GPS)
+                    </div>
+                    <div className="font-mono-tabular mt-0.5 text-xs text-slate-600">
+                      {draft.customLatLng
+                        ? `Pin fijado: ${draft.customLatLng.lat.toFixed(6)}, ${draft.customLatLng.lng.toFixed(6)}`
+                        : 'Sin coordenadas aún — marca en el mapa, usa tu GPS o escríbelas abajo'}
+                    </div>
                   </div>
-                  <div className="font-mono-tabular mt-0.5 text-xs text-slate-600">
-                    {draft.customLatLng
-                      ? `Pin fijado: ${draft.customLatLng.lat.toFixed(6)}, ${draft.customLatLng.lng.toFixed(6)}`
-                      : 'Automático por coincidencia con Google Maps (o fija un pin exacto)'}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {draft.customLatLng && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {draft.customLatLng && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClearPickedCoords();
+                          setCoordPasteInput('');
+                          setDraft((p) => ({...p, customLatLng: null}));
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                      >
+                        Quitar pin
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        onClearPickedCoords();
-                        setDraft((p) => ({...p, customLatLng: null}));
-                      }}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                      onClick={handleCaptureCurrentGps}
+                      disabled={gpsLoading}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
                     >
-                      Quitar pin
+                      <LocateFixed className="h-3.5 w-3.5 text-[#6F1D3A]" />
+                      {gpsLoading ? 'Obteniendo GPS...' : 'Usar mi GPS'}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onRequestMapPickForBuilding(draft)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-                  >
-                    <Crosshair className="h-3.5 w-3.5" />
-                    Fijar pin en el mapa
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onRequestMapPickForBuilding(draft)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Crosshair className="h-3.5 w-3.5" />
+                      Fijar pin en el mapa
+                    </button>
+                  </div>
                 </div>
+
+                <div className="grid grid-cols-1 gap-2 border-t border-slate-200 pt-2.5 sm:grid-cols-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-600">
+                      Latitud
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={latInput}
+                      onChange={(e) => applyManualLatLng(e.target.value, lngInput)}
+                      placeholder="24.032200"
+                      className="font-mono-tabular mt-0.5 w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#6F1D3A] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-600">
+                      Longitud
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={lngInput}
+                      onChange={(e) => applyManualLatLng(latInput, e.target.value)}
+                      placeholder="-104.647200"
+                      className="font-mono-tabular mt-0.5 w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#6F1D3A] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-slate-600">
+                      Pegar par (Lat, Lng)
+                    </label>
+                    <input
+                      type="text"
+                      value={coordPasteInput}
+                      onChange={(e) => handlePasteCoords(e.target.value)}
+                      placeholder="24.0322, -104.6472"
+                      className="font-mono-tabular mt-0.5 w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#6F1D3A] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {gpsError && (
+                  <p className="text-xs font-medium text-amber-800">{gpsError}</p>
+                )}
               </div>
 
               {/* Spaces (Oficinas, Aulas, Labs) */}
@@ -689,8 +862,14 @@ export function ContributeModal({
               </div>
 
               {savedNotice && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
-                  {savedNotice}
+                <div
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                    savedNotice.kind === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-200 bg-amber-50 text-amber-950'
+                  }`}
+                >
+                  {savedNotice.text}
                 </div>
               )}
 

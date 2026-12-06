@@ -166,10 +166,15 @@ export default function App() {
 
   useEffect(() => {
     if (!authReady) return;
-    const unsub = subscribeCampusCloudData((nextBuildings, nextSpaces) => {
-      setCloudBuildings(nextBuildings);
-      setCloudSpaces(nextSpaces);
-    });
+    const unsub = subscribeCampusCloudData(
+      (nextBuildings, nextSpaces) => {
+        setCloudBuildings(nextBuildings);
+        setCloudSpaces(nextSpaces);
+      },
+      (errMsg) => {
+        setCloudError(errMsg);
+      }
+    );
     return () => unsub();
   }, [authReady]);
 
@@ -332,6 +337,27 @@ export default function App() {
     []
   );
 
+  const handleQuickPinNewPlace = useCallback(() => {
+    setSurveyMode(false);
+    setPickReturnTarget('modal');
+    setEditingBuildingId(null);
+    setPickedBuildingCoords(null);
+    setPendingDraft({
+      id: `itd-nuevo-${Date.now().toString(36)}`,
+      code: '',
+      name: '',
+      category: 'Académico',
+      description: '',
+      matchKeywords: [],
+      customLatLng: null,
+      accessibilityNotes: '',
+      updatedBy: '',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      spaces: [],
+    });
+    setMapPickMode('pin-building');
+  }, []);
+
   const handleSaveBuildings = useCallback((updated: CampusBuildingEntry[]) => {
     setBuildings(updated);
     saveLocalBuildings(updated);
@@ -345,7 +371,16 @@ export default function App() {
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'No se pudo iniciar sesión.';
-      if (!msg.includes('popup-closed-by-user')) {
+      if (msg.includes('popup-closed-by-user')) return;
+      if (msg.includes('unauthorized-domain')) {
+        setCloudError(
+          'Este dominio aún no está autorizado en Firebase Auth (Authorized domains). Puedes guardar localmente y exportar JSON/CSV.'
+        );
+      } else if (msg.includes('popup-blocked')) {
+        setCloudError(
+          'El navegador bloqueó la ventana de Google. Habilita ventanas emergentes e intenta de nuevo.'
+        );
+      } else {
         setCloudError('No se pudo conectar con Google. Intenta nuevamente.');
       }
     }
@@ -357,8 +392,8 @@ export default function App() {
   }, []);
 
   const handleCloudSaveBuilding = useCallback(
-    async (building: CampusBuildingEntry) => {
-      if (!authUser || !authUser.emailVerified) return;
+    async (building: CampusBuildingEntry): Promise<boolean> => {
+      if (!authUser || !authUser.emailVerified) return false;
       setCloudSyncing(true);
       setCloudError(null);
       try {
@@ -369,6 +404,15 @@ export default function App() {
           cloudBuildings,
           cloudSpaces,
         });
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        setCloudError(
+          msg.includes('PERMISSION_DENIED') || msg.includes('permission')
+            ? 'Firebase rechazó el guardado por permisos. Verifica tu sesión con Google.'
+            : 'No se pudo guardar en la nube en este momento (quedó respaldado en tu navegador).'
+        );
+        return false;
       } finally {
         setCloudSyncing(false);
       }
@@ -381,8 +425,8 @@ export default function App() {
       building: CampusBuildingEntry,
       newSpace: CampusSpace | null,
       surveyorLabel?: string
-    ) => {
-      if (!authUser || !authUser.emailVerified) return;
+    ): Promise<boolean> => {
+      if (!authUser || !authUser.emailVerified) return false;
       setCloudSyncing(true);
       setCloudError(null);
       try {
@@ -394,6 +438,15 @@ export default function App() {
             surveyorLabel?.trim() || authUser.displayName || undefined,
           cloudBuildings,
         });
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        setCloudError(
+          msg.includes('PERMISSION_DENIED') || msg.includes('permission')
+            ? 'Firebase rechazó el guardado por permisos. Verifica tu sesión con Google.'
+            : 'Error de conexión con la nube. El punto quedó guardado localmente.'
+        );
+        return false;
       } finally {
         setCloudSyncing(false);
       }
@@ -409,6 +462,8 @@ export default function App() {
       setCloudSyncing(true);
       try {
         await deleteCloudSpaceById(spaceId);
+      } catch {
+        setCloudError('No se pudo eliminar el registro en la nube.');
       } finally {
         setCloudSyncing(false);
       }
@@ -419,12 +474,12 @@ export default function App() {
   const handleCloudSyncBatch = useCallback(
     async (listToSync: CampusBuildingEntry[], uploaderLabel?: string) => {
       if (!authUser || !authUser.emailVerified) {
-        return {buildingsSynced: 0, spacesSynced: 0};
+        return {buildingsSynced: 0, spacesSynced: 0, ok: false};
       }
       setCloudSyncing(true);
       setCloudError(null);
       try {
-        return await syncBatchToCloud({
+        const res = await syncBatchToCloud({
           buildings: listToSync,
           uid: authUser.uid,
           displayName:
@@ -432,6 +487,12 @@ export default function App() {
           cloudBuildings,
           cloudSpaces,
         });
+        return {...res, ok: true};
+      } catch {
+        setCloudError(
+          'No se pudo subir el lote completo a la nube. Puedes descargar JSON/CSV como respaldo.'
+        );
+        return {buildingsSynced: 0, spacesSynced: 0, ok: false};
       } finally {
         setCloudSyncing(false);
       }
@@ -736,6 +797,7 @@ export default function App() {
                     });
                   }
                 }}
+                onQuickPinNewPlace={handleQuickPinNewPlace}
                 focusTarget={focusTarget}
               />
             </APIProvider>
@@ -767,6 +829,7 @@ export default function App() {
                   });
                 }
               }}
+              onQuickPinNewPlace={handleQuickPinNewPlace}
               focusTarget={focusTarget}
             />
           )}

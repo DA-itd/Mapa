@@ -9,7 +9,7 @@ import {
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import {Compass, ExternalLink, Layers, MapPin, Navigation} from 'lucide-react';
+import {Compass, ExternalLink, Layers, MapPin, Navigation, Plus} from 'lucide-react';
 import type {
   ComputedRouteResult,
   DiscoveredGooglePlace,
@@ -40,6 +40,7 @@ interface CampusMapViewProps {
   onRouteLoading: (loading: boolean) => void;
   onRouteError: (error: string | null) => void;
   onStartRouteTo: (loc: ResolvedCampusLocation) => void;
+  onQuickPinNewPlace?: () => void;
   focusTarget: {lat: number; lng: number; zoom?: number; ts: number} | null;
 }
 
@@ -131,6 +132,7 @@ export function CampusMapView({
   onRouteLoading,
   onRouteError,
   onStartRouteTo,
+  onQuickPinNewPlace,
   focusTarget,
 }: CampusMapViewProps) {
   const map = useMap();
@@ -500,6 +502,17 @@ export function CampusMapView({
           <Compass className="h-4 w-4 text-[#6F1D3A]" />
           {discoveryStatus === 'loading' ? 'Ubicando ITD...' : 'Centrar Campus ITD'}
         </button>
+
+        {onQuickPinNewPlace && (
+          <button
+            type="button"
+            onClick={onQuickPinNewPlace}
+            className="flex items-center gap-2 rounded-lg border border-[#6F1D3A]/20 bg-[#6F1D3A] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#58162d] whitespace-nowrap"
+          >
+            <Plus className="h-4 w-4" />
+            Ubicar nuevo lugar
+          </button>
+        )}
       </div>
     </div>
   );
