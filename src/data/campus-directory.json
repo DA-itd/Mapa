@@ -849,8 +849,22 @@
       "category": "Académico",
       "description": "Unidad académica de Ing. en Sistemas Computacionales, Ing. Informática e Ing. en TICs en Unidad Norte junto a Av. Jesús García.",
       "matchKeywords": ["sistemas", "informatica", "tics", "aulas sc"],
-      "customLatLng": null,
-      "spaces": []
+      "customLatLng": {
+        "lat": 24.0356591,
+        "lng": -104.6461089
+      },
+      "updatedBy": "Javier Lopez",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "norte-sc-aulas",
+          "code": "Aulas SC",
+          "name": "Módulo de Aulas SC",
+          "kind": "Aula",
+          "floor": "Por relevar",
+          "notes": "Por detallar números de salón y laboratorios en levantamiento."
+        }
+      ]
     },
     {
       "id": "itd-unidad-qb",
@@ -921,6 +935,29 @@
       "matchKeywords": ["beisbol", "campo de beisbol"],
       "customLatLng": null,
       "spaces": []
+    },
+    {
+      "id": "itd-norte-lc",
+      "code": "LC",
+      "name": "Laboratorio de sistemas y computación (Unidad Norte)",
+      "category": "Laboratorios",
+      "description": "Edificio LC — Laboratorio de sistemas y computación en Unidad Norte.",
+      "matchKeywords": ["laboratorio de sistemas y computacion", "lab sistemas", "lc", "computacion"],
+      "customLatLng": {
+        "lat": 24.0346661,
+        "lng": -104.6442689
+      },
+      "updatedBy": "Javier Lopez",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "norte-lc-lab",
+          "code": "LC",
+          "name": "Laboratorio de sistemas y computación",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
     }
   ]
 }
