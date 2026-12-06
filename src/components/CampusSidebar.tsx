@@ -53,6 +53,7 @@ interface CampusSidebarProps {
   destinationEndpoint: RouteEndpoint | null;
   onSetOriginEndpoint: (ep: RouteEndpoint | null) => void;
   onSetDestinationEndpoint: (ep: RouteEndpoint | null) => void;
+  onStartRouteTo: (ep: RouteEndpoint) => void;
   onSwapEndpoints: () => void;
   onPickMapPoint: (target: 'origin' | 'destination') => void;
   travelMode: TravelModeOption;
@@ -69,6 +70,64 @@ interface CampusSidebarProps {
   // Grounding props
   campusCenter: {lat: number; lng: number} | null;
 }
+
+const SEARCH_STOP_WORDS = new Set([
+  'edificio',
+  'salon',
+  'salones',
+  'aula',
+  'aulas',
+  'oficina',
+  'oficinas',
+  'lab',
+  'laboratorio',
+  'laboratorios',
+  'area',
+  'areas',
+  'de',
+  'del',
+  'la',
+  'el',
+  'los',
+  'las',
+  'en',
+  'a',
+  'al',
+  'ir',
+  'como',
+  'llegar',
+]);
+
+function normalizeSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function compactAlnum(value: string): string {
+  return normalizeSearch(value).replace(/[^a-z0-9]/g, '');
+}
+
+function getSearchTokens(query: string): string[] {
+  const words = normalizeSearch(query)
+    .split(/\s+/)
+    .filter(Boolean);
+  const meaningful = words.filter((w) => !SEARCH_STOP_WORDS.has(w));
+  return meaningful.length > 0 ? meaningful : words;
+}
+
+const QUICK_CAMPUS_ORIGINS: RouteEndpoint[] = [
+  {
+    label: 'Acceso Sur (Blvd. Felipe Pescador)',
+    coords: {lat: 24.0314, lng: -104.6476},
+  },
+  {
+    label: 'Acceso Norte (Av. Jesús García)',
+    coords: {lat: 24.0357, lng: -104.6484},
+  },
+];
 
 const CATEGORIES: Array<'Todos' | BuildingCategory> = [
   'Todos',
@@ -107,6 +166,7 @@ export function CampusSidebar({
   destinationEndpoint,
   onSetOriginEndpoint,
   onSetDestinationEndpoint,
+  onStartRouteTo,
   onSwapEndpoints,
   onPickMapPoint,
   travelMode,
@@ -123,6 +183,7 @@ export function CampusSidebar({
   campusCenter,
 }: CampusSidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [destSearchQuery, setDestSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<
     'Todos' | BuildingCategory
   >('Todos');
@@ -146,26 +207,115 @@ export function CampusSidebar({
     [locations]
   );
 
-  const filteredLocations = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return locations.filter((loc) => {
+  const searchResults = useMemo(() => {
+    const tokens = getSearchTokens(searchQuery);
+    const results: Array<{
+      loc: ResolvedCampusLocation;
+      matchedSpaces: ResolvedCampusLocation['spaces'];
+    }> = [];
+
+    for (const loc of locations) {
       if (selectedCategory !== 'Todos' && loc.category !== selectedCategory) {
-        return false;
+        continue;
       }
-      if (!q) return true;
-      const inHeader =
-        loc.name.toLowerCase().includes(q) ||
-        loc.code.toLowerCase().includes(q) ||
-        loc.description.toLowerCase().includes(q);
-      const inSpaces = loc.spaces.some(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.code.toLowerCase().includes(q) ||
-          s.kind.toLowerCase().includes(q)
+      if (tokens.length === 0) {
+        results.push({loc, matchedSpaces: []});
+        continue;
+      }
+
+      const headerNorm = normalizeSearch(
+        `${loc.code} ${loc.name} ${loc.category} ${loc.description} ${loc.accessibilityNotes ?? ''}`
       );
-      return inHeader || inSpaces;
-    });
+      const headerCompact = compactAlnum(`${loc.code}${loc.name}`);
+
+      const matchedSpaces = loc.spaces.filter((sp) => {
+        const spNorm = normalizeSearch(
+          `${sp.code} ${sp.name} ${sp.kind} ${sp.floor} ${sp.notes ?? ''}`
+        );
+        const spCompact = compactAlnum(`${sp.code}${sp.name}`);
+        return tokens.every(
+          (t) =>
+            spNorm.includes(t) ||
+            spCompact.includes(compactAlnum(t)) ||
+            headerNorm.includes(t)
+        );
+      });
+
+      const allTokensInCombined = tokens.every((t) => {
+        const tCompact = compactAlnum(t);
+        if (headerNorm.includes(t) || (tCompact && headerCompact.includes(tCompact))) {
+          return true;
+        }
+        return loc.spaces.some((sp) => {
+          const spNorm = normalizeSearch(
+            `${sp.code} ${sp.name} ${sp.kind} ${sp.floor} ${sp.notes ?? ''}`
+          );
+          const spCompact = compactAlnum(`${sp.code}${sp.name}`);
+          return spNorm.includes(t) || (tCompact && spCompact.includes(tCompact));
+        });
+      });
+
+      if (allTokensInCombined || matchedSpaces.length > 0) {
+        results.push({loc, matchedSpaces});
+      }
+    }
+    return results;
   }, [locations, searchQuery, selectedCategory]);
+
+  const routeSearchResults = useMemo(() => {
+    const tokens = getSearchTokens(destSearchQuery);
+    if (tokens.length === 0) return [];
+
+    const items: Array<{
+      key: string;
+      label: string;
+      sublabel: string;
+      loc: ResolvedCampusLocation;
+    }> = [];
+
+    for (const loc of locations) {
+      const headerNorm = normalizeSearch(
+        `${loc.code} ${loc.name} ${loc.category} ${loc.description}`
+      );
+      const headerCompact = compactAlnum(`${loc.code}${loc.name}`);
+
+      for (const sp of loc.spaces) {
+        const spNorm = normalizeSearch(
+          `${sp.code} ${sp.name} ${sp.kind} ${sp.floor} ${headerNorm}`
+        );
+        const spCompact = compactAlnum(`${sp.code}${sp.name}`);
+        const matches = tokens.every(
+          (t) =>
+            spNorm.includes(t) ||
+            (compactAlnum(t) && spCompact.includes(compactAlnum(t)))
+        );
+        if (matches) {
+          items.push({
+            key: `${loc.id}-${sp.id}`,
+            label: `${sp.code} — ${sp.name}`,
+            sublabel: `${loc.code} · ${loc.name} (${sp.floor})`,
+            loc,
+          });
+        }
+      }
+
+      const buildingMatches = tokens.every(
+        (t) =>
+          headerNorm.includes(t) ||
+          (compactAlnum(t) && headerCompact.includes(compactAlnum(t)))
+      );
+      if (buildingMatches) {
+        items.push({
+          key: `b-${loc.id}`,
+          label: `${loc.code} — ${loc.name}`,
+          sublabel: loc.category,
+          loc,
+        });
+      }
+    }
+
+    return items.slice(0, 12);
+  }, [locations, destSearchQuery]);
 
   const handleRequestGpsOrigin = () => {
     if (!navigator.geolocation) {
@@ -347,11 +497,10 @@ export function CampusSidebar({
                       <button
                         type="button"
                         onClick={() => {
-                          onSetDestinationEndpoint({
+                          onStartRouteTo({
                             label: selectedLocation.name,
                             coords: selectedLocation.location!,
                           });
-                          onTabChange('routes');
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#6F1D3A] px-3 py-2 text-xs font-semibold text-white hover:bg-[#58162d] whitespace-nowrap"
                       >
@@ -484,36 +633,55 @@ export function CampusSidebar({
                         )
                         .map((sp) => (
                           <div key={sp.id} className="py-2.5">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-sm font-semibold text-slate-900">
-                                {sp.name}
-                              </span>
-                              <span className="font-mono-tabular shrink-0 text-xs font-semibold text-[#6F1D3A]">
-                                {sp.code}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 text-xs text-slate-500">
-                              <span>{sp.kind}</span>
-                              <span className="mx-1.5" aria-hidden="true">
-                                ·
-                              </span>
-                              <span>{sp.floor}</span>
-                              {sp.schedule && (
-                                <>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <span className="text-sm font-semibold text-slate-900">
+                                    {sp.name}
+                                  </span>
+                                  <span className="font-mono-tabular shrink-0 text-xs font-semibold text-[#6F1D3A]">
+                                    {sp.code}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 text-xs text-slate-500">
+                                  <span>{sp.kind}</span>
                                   <span className="mx-1.5" aria-hidden="true">
                                     ·
                                   </span>
-                                  <span className="tabular-nums">
-                                    {sp.schedule}
-                                  </span>
-                                </>
+                                  <span>{sp.floor}</span>
+                                  {sp.schedule && (
+                                    <>
+                                      <span className="mx-1.5" aria-hidden="true">
+                                        ·
+                                      </span>
+                                      <span className="tabular-nums">
+                                        {sp.schedule}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                                {sp.notes && (
+                                  <p className="mt-1 text-xs text-slate-600">
+                                    {sp.notes}
+                                  </p>
+                                )}
+                              </div>
+                              {selectedLocation.location && (
+                                <button
+                                  type="button"
+                                  title="Trazar ruta hacia este espacio"
+                                  onClick={() =>
+                                    onStartRouteTo({
+                                      label: `${sp.code} — ${sp.name} (${selectedLocation.code})`,
+                                      coords: selectedLocation.location!,
+                                    })
+                                  }
+                                  className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#6F1D3A] hover:border-[#6F1D3A] hover:bg-slate-50 whitespace-nowrap"
+                                >
+                                  Ir aquí
+                                </button>
                               )}
                             </div>
-                            {sp.notes && (
-                              <p className="mt-1 text-xs text-slate-600">
-                                {sp.notes}
-                              </p>
-                            )}
                           </div>
                         ))}
                     </div>
@@ -529,7 +697,7 @@ export function CampusSidebar({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar edificio, aula, lab u oficina..."
+                    placeholder="Buscar salón (ej. SC1), edificio u oficina..."
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#6F1D3A] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -555,8 +723,8 @@ export function CampusSidebar({
                 {/* Summary Count */}
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
                   <span className="tabular-nums">
-                    {filteredLocations.length}{' '}
-                    {filteredLocations.length === 1
+                    {searchResults.length}{' '}
+                    {searchResults.length === 1
                       ? 'ubicación encontrada'
                       : 'ubicaciones encontradas'}
                   </span>
@@ -567,7 +735,7 @@ export function CampusSidebar({
 
                 {/* Building Cards List */}
                 <div className="mt-2 divide-y divide-slate-200 border-t border-slate-200">
-                  {filteredLocations.length === 0 ? (
+                  {searchResults.length === 0 ? (
                     <div className="py-8 text-center">
                       <Building2 className="mx-auto h-7 w-7 text-slate-300" />
                       <p className="mt-2 text-sm font-medium text-slate-700">
@@ -579,7 +747,7 @@ export function CampusSidebar({
                       </p>
                     </div>
                   ) : (
-                    filteredLocations.map((loc) => (
+                    searchResults.map(({loc, matchedSpaces}) => (
                       <div
                         key={loc.id}
                         className="group py-3 transition-colors hover:bg-slate-50/70"
@@ -621,17 +789,17 @@ export function CampusSidebar({
                           {loc.location ? (
                             <button
                               type="button"
-                              title="Trazar ruta hacia aquí"
-                              onClick={() => {
-                                onSetDestinationEndpoint({
+                              title="Cómo llegar aquí"
+                              onClick={() =>
+                                onStartRouteTo({
                                   label: loc.name,
                                   coords: loc.location!,
-                                });
-                                onTabChange('routes');
-                              }}
-                              className="mt-1 shrink-0 rounded-md border border-slate-200 bg-white p-2 text-slate-700 hover:border-[#6F1D3A] hover:text-[#6F1D3A]"
+                                })
+                              }
+                              className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#6F1D3A] hover:border-[#6F1D3A] hover:bg-slate-50 whitespace-nowrap"
                             >
                               <Navigation className="h-3.5 w-3.5" />
+                              Ruta
                             </button>
                           ) : (
                             <button
@@ -643,6 +811,39 @@ export function CampusSidebar({
                             </button>
                           )}
                         </div>
+
+                        {/* Matched interior rooms/offices when searching */}
+                        {matchedSpaces.length > 0 && (
+                          <div className="mt-2 space-y-1 border-l-2 border-[#6F1D3A]/30 pl-2.5">
+                            {matchedSpaces.slice(0, 3).map((sp) => (
+                              <div
+                                key={sp.id}
+                                className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1 text-xs"
+                              >
+                                <div className="min-w-0 truncate text-slate-700">
+                                  <span className="font-mono-tabular font-semibold text-[#6F1D3A]">
+                                    {sp.code}
+                                  </span>{' '}
+                                  · {sp.name} ({sp.floor})
+                                </div>
+                                {loc.location && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onStartRouteTo({
+                                        label: `${sp.code} — ${sp.name} (${loc.code})`,
+                                        coords: loc.location!,
+                                      })
+                                    }
+                                    className="shrink-0 font-semibold text-[#6F1D3A] hover:underline whitespace-nowrap"
+                                  >
+                                    Cómo llegar
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -720,6 +921,18 @@ export function CampusSidebar({
                     </option>
                   ))}
                 </select>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {QUICK_CAMPUS_ORIGINS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => onSetOriginEndpoint(preset)}
+                      className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#6F1D3A] hover:bg-white"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
                 {gpsError && (
                   <p className="mt-1 text-xs text-amber-800">{gpsError}</p>
                 )}
@@ -753,6 +966,78 @@ export function CampusSidebar({
                     Clic en mapa
                   </button>
                 </div>
+                <div className="relative mt-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={destSearchQuery}
+                    onChange={(e) => setDestSearchQuery(e.target.value)}
+                    placeholder="Buscar salón (ej. SC1), edificio u oficina..."
+                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#6F1D3A] focus:outline-none"
+                  />
+                </div>
+                {destSearchQuery.trim() && (
+                  <div className="mt-1 max-h-44 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+                    {routeSearchResults.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-slate-500">
+                        Sin coincidencias en el directorio del campus.
+                      </div>
+                    ) : (
+                      routeSearchResults.map((item) =>
+                        item.loc.location ? (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              onStartRouteTo({
+                                label: item.label,
+                                coords: item.loc.location!,
+                              });
+                              setDestSearchQuery('');
+                            }}
+                            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-slate-50"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-slate-900">
+                                {item.label}
+                              </div>
+                              <div className="truncate text-[11px] text-slate-500">
+                                {item.sublabel}
+                              </div>
+                            </div>
+                            <span className="shrink-0 text-[11px] font-semibold text-[#6F1D3A]">
+                              Ir aquí
+                            </span>
+                          </button>
+                        ) : (
+                          <div
+                            key={item.key}
+                            className="flex items-center justify-between gap-2 bg-amber-50/50 px-3 py-2 text-left"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-slate-800">
+                                {item.label}
+                              </div>
+                              <div className="truncate text-[11px] text-amber-800">
+                                {item.sublabel} · Sin coordenadas aún
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDestSearchQuery('');
+                                onRequestPinBuilding(item.loc);
+                              }}
+                              className="shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                            >
+                              Ubicar
+                            </button>
+                          </div>
+                        )
+                      )
+                    )}
+                  </div>
+                )}
                 <select
                   value={
                     pinnedLocations.find(
@@ -766,18 +1051,18 @@ export function CampusSidebar({
                       (l) => l.id === e.target.value
                     );
                     if (found?.location) {
-                      onSetDestinationEndpoint({
+                      onStartRouteTo({
                         label: found.name,
                         coords: found.location,
                       });
                     }
                   }}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#6F1D3A] focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#6F1D3A] focus:bg-white focus:outline-none"
                 >
                   <option value="">
                     {destinationEndpoint
                       ? destinationEndpoint.label
-                      : 'Selecciona edificio o área destino...'}
+                      : 'O elige un edificio del listado...'}
                   </option>
                   {pinnedLocations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
