@@ -936,7 +936,7 @@ export default function App() {
 
         {/* Map / Field Survey Viewport */}
         <section
-          className={`relative min-h-0 flex-1 ${
+          className={`relative isolate z-0 min-h-0 flex-1 ${
             isSurveyActive
               ? 'bg-slate-50'
               : 'min-h-[260px] bg-slate-200 md:min-h-0'

@@ -149,6 +149,7 @@ export function ContributeModal({
     if (!isOpen) return;
 
     if (initialDraft) {
+      setTab('editor');
       setSelectedId(
         buildings.some((b) => b.id === initialDraft.id)
           ? initialDraft.id
@@ -162,6 +163,7 @@ export function ContributeModal({
     }
 
     if (editingBuildingId) {
+      setTab('editor');
       const existing = buildings.find((b) => b.id === editingBuildingId);
       if (existing) {
         setSelectedId(existing.id);
@@ -500,7 +502,7 @@ export function ContributeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]">
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">

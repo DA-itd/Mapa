@@ -9,6 +9,13 @@ import type {
   TravelModeOption,
 } from '../types/campus';
 import type {MapPickMode} from './CampusMapView';
+import {
+  buildCampusWalkingRoute,
+  formatDistance,
+  formatDuration,
+  haversineMeters,
+  isInsideItdCampus,
+} from '../utils/campusRouting';
 
 interface FallbackCampusMapViewProps {
   locations: ResolvedCampusLocation[];
@@ -40,39 +47,6 @@ function escapeHtml(raw: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function haversineMeters(
-  a: {lat: number; lng: number},
-  b: {lat: number; lng: number}
-): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const lat1 = toRad(a.lat);
-  const lat2 = toRad(b.lat);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-function formatDistance(meters: number): string {
-  if (meters < 1000) {
-    return `${Math.round(meters)} m`;
-  }
-  return `${(meters / 1000).toFixed(2)} km`;
-}
-
-function formatDuration(millis: number): string {
-  const mins = Math.max(1, Math.round(millis / 60000));
-  if (mins < 60) {
-    return `${mins} min`;
-  }
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return `${hrs} h ${rem} min`;
 }
 
 function createPinIcon(loc: ResolvedCampusLocation, isSelected: boolean): L.DivIcon {
@@ -202,6 +176,7 @@ export function FallbackCampusMapView({
     const map = L.map(el, {
       center: ITD_CAMPUS_CENTER,
       zoom: ITD_DEFAULT_ZOOM,
+      maxZoom: 21,
       zoomControl: true,
     });
 
@@ -255,7 +230,9 @@ export function FallbackCampusMapView({
         : '&copy; OpenStreetMap contributors';
 
     const layer = L.tileLayer(url, {
-      maxZoom: 20,
+      maxNativeZoom: mapTypeId === 'hybrid' ? 18 : 19,
+      maxZoom: 21,
+      keepBuffer: 4,
       attribution,
     }).addTo(map);
 
@@ -309,6 +286,13 @@ export function FallbackCampusMapView({
     }
   }, [locations, selectedLocationId]);
 
+  // Hide info card while picking a point on the map
+  useEffect(() => {
+    if (mapPickMode !== 'none') {
+      setInfoLoc(null);
+    }
+  }, [mapPickMode]);
+
   // Sync infoLoc if selectedLocationId changes externally
   useEffect(() => {
     if (!selectedLocationId) {
@@ -355,6 +339,37 @@ export function FallbackCampusMapView({
     if (!routeOrigin || !routeDestination) {
       onRouteComputed(null);
       onRouteError(null);
+      return;
+    }
+
+    // Internal ITD Campus walking route (direct A -> B along campus walkways)
+    if (
+      travelMode === 'WALKING' &&
+      isInsideItdCampus(routeOrigin) &&
+      isInsideItdCampus(routeDestination)
+    ) {
+      const campusRoute = buildCampusWalkingRoute(routeOrigin, routeDestination);
+      const latLngs: [number, number][] = campusRoute.points.map((p) => [
+        p.lat,
+        p.lng,
+      ]);
+      const line = L.polyline(latLngs, {
+        color: '#6F1D3A',
+        weight: 5,
+        opacity: 0.92,
+      }).addTo(routeLayer);
+
+      map.fitBounds(line.getBounds(), {padding: [64, 64], maxZoom: 18});
+
+      onRouteLoading(false);
+      onRouteError(null);
+      onRouteComputed({
+        distanceMeters: campusRoute.distanceMeters,
+        durationMillis: campusRoute.durationMillis,
+        distanceText: formatDistance(campusRoute.distanceMeters),
+        durationText: formatDuration(campusRoute.durationMillis),
+        steps: campusRoute.steps,
+      });
       return;
     }
 
@@ -474,6 +489,17 @@ export function FallbackCampusMapView({
 
           map.fitBounds(line.getBounds(), {padding: [56, 56], maxZoom: 18});
 
+          const modeSpeedMps =
+            travelMode === 'WALKING'
+              ? 1.35
+              : travelMode === 'BICYCLING'
+                ? 4.2
+                : null;
+
+          const totalDurationMillis = modeSpeedMps
+            ? Math.max(60000, Math.round((route.distance / modeSpeedMps) * 1000))
+            : route.duration * 1000;
+
           const rawSteps = route.legs?.[0]?.steps ?? [];
           const steps: RouteStepInfo[] = rawSteps.map((st, idx) => {
             const {instruction, maneuver} = translateOsrmStep(
@@ -485,13 +511,16 @@ export function FallbackCampusMapView({
             const loc = st.maneuver?.location
               ? {lat: st.maneuver.location[1], lng: st.maneuver.location[0]}
               : null;
+            const stepMillis = modeSpeedMps
+              ? Math.max(15000, Math.round((st.distance / modeSpeedMps) * 1000))
+              : st.duration * 1000;
             return {
               index: idx,
               instruction,
               maneuver,
               distanceMeters: st.distance,
               distanceText: formatDistance(st.distance),
-              durationText: formatDuration(st.duration * 1000),
+              durationText: formatDuration(stepMillis),
               startLocation: loc,
               endLocation: null,
             };
@@ -500,9 +529,9 @@ export function FallbackCampusMapView({
           onRouteLoading(false);
           onRouteComputed({
             distanceMeters: route.distance,
-            durationMillis: route.duration * 1000,
+            durationMillis: totalDurationMillis,
             distanceText: formatDistance(route.distance),
-            durationText: formatDuration(route.duration * 1000),
+            durationText: formatDuration(totalDurationMillis),
             steps,
           });
         }
@@ -559,20 +588,22 @@ export function FallbackCampusMapView({
       <div
         ref={containerRef}
         className={`h-full w-full z-0 ${
-          mapPickMode !== 'none' ? 'cursor-crosshair' : ''
+          mapPickMode !== 'none'
+            ? 'cursor-crosshair [&_.leaflet-container]:!cursor-crosshair [&_.leaflet-grab]:!cursor-crosshair'
+            : ''
         }`}
       />
 
       {/* Map Pick Mode Floating Instruction */}
       {mapPickMode !== 'none' && (
-        <div className="pointer-events-auto absolute top-4 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 shadow-md">
+        <div className="pointer-events-auto absolute top-4 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 shadow-lg">
           <MapPin className="h-4 w-4 shrink-0 text-amber-700" />
           <span className="font-medium">
             {mapPickMode === 'origin'
               ? 'Haz clic en el mapa para fijar el punto de origen'
               : mapPickMode === 'destination'
                 ? 'Haz clic en el mapa para fijar el punto de destino'
-                : 'Haz clic sobre el edificio en el mapa para guardar sus coordenadas'}
+                : 'Haz clic en el mapa sobre el nuevo lugar para ubicarlo'}
           </span>
           <button
             type="button"
