@@ -11,6 +11,7 @@ import {
   CornerUpLeft,
   CornerUpRight,
   Crosshair,
+  ExternalLink,
   Footprints,
   LocateFixed,
   MapPin,
@@ -406,34 +407,45 @@ export function CampusSidebar({
                   )}
 
                   {selectedLocation.location ? (
-                    <div className="mt-3.5 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onStartRouteTo({
-                            label: selectedLocation.name,
-                            coords: selectedLocation.location!,
-                          });
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#6F1D3A] px-3 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#58162d] whitespace-nowrap"
+                    <div className="mt-3.5 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onStartRouteTo({
+                              label: selectedLocation.name,
+                              coords: selectedLocation.location!,
+                            });
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#6F1D3A] px-3 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#58162d] whitespace-nowrap"
+                        >
+                          <Navigation className="h-4 w-4" />
+                          Cómo llegar aquí
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetOriginEndpoint({
+                              label: selectedLocation.name,
+                              coords: selectedLocation.location!,
+                            });
+                            onTabChange('routes');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 whitespace-nowrap"
+                        >
+                          <MapPin className="h-4 w-4" />
+                          Salir desde aquí
+                        </button>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${selectedLocation.location.lat},${selectedLocation.location.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-50"
                       >
-                        <Navigation className="h-4 w-4" />
-                        Cómo llegar aquí
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSetOriginEndpoint({
-                            label: selectedLocation.name,
-                            coords: selectedLocation.location!,
-                          });
-                          onTabChange('routes');
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 whitespace-nowrap"
-                      >
-                        <MapPin className="h-4 w-4" />
-                        Salir desde aquí
-                      </button>
+                        <ExternalLink className="h-4 w-4 text-emerald-700" />
+                        Abrir en Google Maps
+                      </a>
                     </div>
                   ) : (
                     <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-950">
@@ -1031,6 +1043,28 @@ export function CampusSidebar({
                     </button>
                   </div>
                 </div>
+
+                {destinationEndpoint && (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&${
+                      originEndpoint
+                        ? `origin=${originEndpoint.coords.lat},${originEndpoint.coords.lng}&`
+                        : ''
+                    }destination=${destinationEndpoint.coords.lat},${destinationEndpoint.coords.lng}&travelmode=${
+                      travelMode === 'DRIVING'
+                        ? 'driving'
+                        : travelMode === 'BICYCLING'
+                          ? 'bicycling'
+                          : 'walking'
+                    }`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-50"
+                  >
+                    <ExternalLink className="h-4 w-4 text-emerald-700" />
+                    Abrir ruta en Google Maps
+                  </a>
+                )}
 
                 {/* Active Guided Step Card */}
                 {guidedActive && activeStep && (

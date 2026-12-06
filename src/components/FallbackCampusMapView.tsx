@@ -1,7 +1,15 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {Compass, Layers, MapPin, Navigation, Plus, X} from 'lucide-react';
+import {
+  Compass,
+  ExternalLink,
+  Layers,
+  MapPin,
+  Navigation,
+  Plus,
+  X,
+} from 'lucide-react';
 import type {
   ComputedRouteResult,
   ResolvedCampusLocation,
@@ -717,18 +725,27 @@ export function FallbackCampusMapView({
                 : 'áreas registradas'}
             </div>
           )}
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 onStartRouteTo(infoLoc);
                 setInfoLoc(null);
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6F1D3A] px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#58162d]"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6F1D3A] px-3.5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#58162d] whitespace-nowrap"
             >
               <Navigation className="h-4 w-4" />
               Cómo llegar aquí
             </button>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${infoLoc.location.lat},${infoLoc.location.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-50 whitespace-nowrap"
+            >
+              <ExternalLink className="h-4 w-4 text-emerald-700" />
+              Google Maps
+            </a>
           </div>
         </div>
       )}

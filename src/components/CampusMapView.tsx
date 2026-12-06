@@ -408,9 +408,9 @@ export function CampusMapView({
                   <Navigation className="h-3 w-3" />
                   Ir aquí
                 </button>
-                {infoLoc.googleMapsURI && (
+                {infoLoc.location && (
                   <a
-                    href={infoLoc.googleMapsURI}
+                    href={`https://www.google.com/maps/search/?api=1&query=${infoLoc.location.lat},${infoLoc.location.lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
