@@ -6,7 +6,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import {LocateFixed, Map as MapIcon, Search} from 'lucide-react';
+import {LocateFixed, Map as MapIcon, Plus, Search} from 'lucide-react';
 import campusDirectorySeed from './data/campus-directory.json';
 import {CampusMapView, type MapPickMode} from './components/CampusMapView';
 import {FallbackCampusMapView} from './components/FallbackCampusMapView';
@@ -833,6 +833,22 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => {
+                setEditingBuildingId(null);
+                setPendingDraft(null);
+                setPickedBuildingCoords(null);
+                setContributeOpen(true);
+              }}
+              title="Agregar edificio o aula"
+              aria-label="Agregar edificio o aula"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-500 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Agregar</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSurveyMode(true)}
               title="Modo captura Brigada GPS"
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap shrink-0"
@@ -857,6 +873,12 @@ export default function App() {
               onFocusCoords={handleFocusCoords}
               onEditBuilding={handleEditBuilding}
               onRequestPinBuilding={handleRequestPinBuilding}
+              onOpenContribute={() => {
+                setEditingBuildingId(null);
+                setPendingDraft(null);
+                setPickedBuildingCoords(null);
+                setContributeOpen(true);
+              }}
               originEndpoint={originEndpoint}
               destinationEndpoint={destinationEndpoint}
               onSetOriginEndpoint={setOriginEndpoint}

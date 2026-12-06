@@ -16,6 +16,7 @@ import {
   LocateFixed,
   MapPin,
   Navigation,
+  Plus,
   Search,
   Volume2,
   VolumeX,
@@ -45,6 +46,7 @@ interface CampusSidebarProps {
   onFocusCoords: (coords: {lat: number; lng: number}, zoom?: number) => void;
   onEditBuilding: (loc: ResolvedCampusLocation) => void;
   onRequestPinBuilding: (loc: ResolvedCampusLocation) => void;
+  onOpenContribute?: () => void;
   // Routing props
   originEndpoint: RouteEndpoint | null;
   destinationEndpoint: RouteEndpoint | null;
@@ -157,6 +159,8 @@ export function CampusSidebar({
   selectedLocation,
   onSelectLocation,
   onFocusCoords,
+  onEditBuilding,
+  onOpenContribute,
   originEndpoint,
   destinationEndpoint,
   onSetOriginEndpoint,
@@ -457,12 +461,22 @@ export function CampusSidebar({
                 {/* Interior Spaces: Aulas, Oficinas y Laboratorios */}
                 <div className="pt-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Salones, Oficinas y Labs
-                    </h3>
-                    <span className="font-mono-tabular text-xs font-semibold text-slate-500">
-                      {selectedLocation.spaces.length}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Salones, Oficinas y Labs
+                      </h3>
+                      <span className="font-mono-tabular text-xs font-semibold text-slate-500">
+                        {selectedLocation.spaces.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onEditBuilding(selectedLocation)}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-[#6F1D3A]"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Agregar aula
+                    </button>
                   </div>
 
                   {selectedLocation.spaces.length > 0 && (
@@ -728,6 +742,19 @@ export function CampusSidebar({
                     ))
                   )}
                 </div>
+
+                {onOpenContribute && (
+                  <div className="pt-3 pb-1 text-center">
+                    <button
+                      type="button"
+                      onClick={onOpenContribute}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-[#6F1D3A]"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Agregar edificio o aula
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </>
