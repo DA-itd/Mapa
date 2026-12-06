@@ -468,19 +468,29 @@ export function mergeBuildingCollections(
   let addedSpaces = 0;
   let updatedCoords = 0;
 
+  const cleanCompare = (val: string): string =>
+    normalizeText(val).replace(/[«»"'´`]/g, '').replace(/\s+/g, ' ').trim();
+
   const findMatchIndex = (incoming: CampusBuildingEntry): number => {
     const incId = normalizeText(incoming.id);
-    const incCode = normalizeText(incoming.code);
-    const incName = normalizeText(incoming.name);
+    const incCode = cleanCompare(incoming.code);
+    const incName = cleanCompare(incoming.name);
     const byId = merged.findIndex((b) => normalizeText(b.id) === incId);
     if (byId !== -1) return byId;
 
-    const byName = merged.findIndex((b) => normalizeText(b.name) === incName);
+    const byName = merged.findIndex((b) => cleanCompare(b.name) === incName);
     if (byName !== -1) return byName;
+
+    if (incName) {
+      const byKeyword = merged.findIndex((b) =>
+        (b.matchKeywords ?? []).some((kw) => cleanCompare(kw) === incName)
+      );
+      if (byKeyword !== -1) return byKeyword;
+    }
 
     if (incCode && incCode !== 'itd') {
       const codeMatches = merged.filter(
-        (b) => normalizeText(b.code) === incCode
+        (b) => cleanCompare(b.code) === incCode
       );
       if (codeMatches.length === 1) {
         return merged.indexOf(codeMatches[0]);

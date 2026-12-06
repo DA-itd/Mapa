@@ -78,37 +78,24 @@ function formatDuration(millis: number): string {
 function createPinIcon(loc: ResolvedCampusLocation, isSelected: boolean): L.DivIcon {
   const isCommunity = loc.source === 'community-pin';
   const hasSpaces = loc.spaces.length > 0;
-  const bg = isSelected
+  const fill = isSelected
     ? '#6F1D3A'
     : isCommunity
       ? '#0f766e'
       : hasSpaces
-        ? '#ffffff'
-        : '#f8fafc';
-  const border = isSelected
-    ? '#4a1025'
-    : isCommunity
-      ? '#115e59'
-      : '#cbd5e1';
-  const textColor = isSelected || isCommunity ? '#ffffff' : '#0f172a';
-  const codeColor =
-    isSelected || isCommunity ? 'rgba(255,255,255,0.9)' : '#6F1D3A';
-  const scale = isSelected ? 'transform:scale(1.08);' : '';
-
-  const safeCode = escapeHtml(loc.code);
-  const safeName = escapeHtml(loc.name);
+        ? '#1e293b'
+        : '#64748b';
+  const size = isSelected ? 22 : 14;
+  const half = size / 2;
+  const ring = isSelected
+    ? 'box-shadow:0 0 0 4px rgba(111,29,58,0.22),0 2px 6px rgba(15,23,42,0.35);'
+    : 'box-shadow:0 1px 4px rgba(15,23,42,0.35);';
 
   return L.divIcon({
     className: 'itd-leaflet-pin',
-    iconSize: undefined,
-    iconAnchor: [48, 32],
-    html: `<div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;${scale}">
-      <div style="display:flex;align-items:center;gap:6px;border-radius:8px;border:1px solid ${border};background:${bg};color:${textColor};padding:4px 8px;font-size:12px;font-weight:600;box-shadow:0 1px 4px rgba(15,23,42,0.18);white-space:nowrap;">
-        <span style="font-family:var(--font-mono),monospace;font-size:11px;font-weight:700;color:${codeColor};">${safeCode}</span>
-        <span style="max-width:130px;overflow:hidden;text-overflow:ellipsis;">${safeName}</span>
-      </div>
-      <div style="width:8px;height:8px;transform:translateY(-4px) rotate(45deg);border-right:1px solid ${border};border-bottom:1px solid ${border};background:${bg};"></div>
-    </div>`,
+    iconSize: [size, size],
+    iconAnchor: [half, half],
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;border:2.5px solid #ffffff;background:${fill};cursor:pointer;${ring}" title="${escapeHtml(loc.code)} — ${escapeHtml(loc.name)}"></div>`,
   });
 }
 
@@ -291,7 +278,7 @@ export function FallbackCampusMapView({
       const marker = L.marker([loc.location.lat, loc.location.lng], {
         icon: createPinIcon(loc, isSelected),
         zIndexOffset: isSelected ? 1000 : loc.spaces.length > 0 ? 400 : 100,
-        title: loc.name,
+        title: `${loc.code} — ${loc.name}`,
       });
 
       marker.on('click', () => {

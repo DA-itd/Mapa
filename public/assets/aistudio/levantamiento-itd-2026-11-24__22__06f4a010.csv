@@ -1,0 +1,49 @@
+﻿edificio_codigo,edificio_nombre,categoria,latitud,longitud,espacio_codigo,espacio_nombre,tipo,piso,horario,notas,capturado_por,fecha
+SC,"Sistemas, Informática y TICs (Unidad Norte)",Académico,,,Aulas SC,Módulo de Aulas SC,Aula,Por relevar,,Por detallar números de salón y laboratorios en levantamiento.,,
+QB,Química y Bioquímica (Unidad Norte),Laboratorios,,,Aulas QB,Módulo de Aulas y Laboratorios QB,Laboratorio,Por relevar,,,,
+EE,Eléctrica y Electrónica (Unidad Norte),Académico,,,EE 1-14,Aulas EE 1 a EE 14,Aula,Planta Baja / Piso 1,,,,
+UTD,Unidad de Educación a Distancia (Unidad Norte),Académico,,,UTD 1-9,Aulas UTD 1 a UTD 9,Aula,Por relevar,,,,
+I,Ingeniería Industrial (Unidad Norte),Académico,,,I 1-12,Aulas I 1 a I 12,Aula,Por relevar,,,,
+MM,Mecánica y Mecatrónica (Unidad Norte),Laboratorios,,,Aulas MM,Aulas y Talleres MM,Laboratorio,Planta Baja,,,,
+S,Administración y Gestión Empresarial — Edificio S (Unidad Sur),Académico,24.0315405,-104.6452727,S 1-8,Aulas S 1 a S 8,Aula,Por relevar,,,,2026-11-24
+S,Administración y Gestión Empresarial — Edificio S (Unidad Sur),Académico,24.0315405,-104.6452727,S1-S4,Aula 1-4,Aula,Planta Baja,,,,2026-11-24
+S,Administración y Gestión Empresarial — Edificio S (Unidad Sur),Académico,24.0315405,-104.6452727,S5-S8,Aula S5-S8,Aula,Piso 2,,,,2026-11-24
+S,Administración y Gestión Empresarial — Edificio S (Unidad Sur),Académico,24.0315405,-104.6452727,T9-T14,Aula T9- T 14,Aula,Piso 2,,,,2026-11-24
+T,Administración y Gestión Empresarial — Edificio T (Unidad Sur),Académico,24.0313463,-104.6459494,T 1-14,Aulas T 1 a T 14,Aula,Por relevar,,,,2026-11-24
+T,Administración y Gestión Empresarial — Edificio T (Unidad Sur),Académico,24.0313463,-104.6459494,T1-T8,Aula T1-T8,Aula,Planta Baja,,,,2026-11-24
+O,Ingeniería Civil — Edificio O (Unidad Sur),Académico,24.0317882,-104.6456992,O 1-10,Aulas O 1 a O 10,Aula,Por relevar,,,,2026-11-24
+O,Ingeniería Civil — Edificio O (Unidad Sur),Académico,24.0317882,-104.6456992,O1-O5,Aula O1-O5,Aula,Planta Baja,,,,2026-11-24
+O,Ingeniería Civil — Edificio O (Unidad Sur),Académico,24.0317882,-104.6456992,O6-O10,Aula 06 - 010,Aula,Piso 1,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,D 1-12,Aulas D 1 a D 12,Aula,Por relevar,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,LF,Laboratorio de física,Laboratorio,Planta Baja,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,D1-D5,Aula D1-D5,Aula,Piso 1,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,AD,Aula de dibujo 1-3,Aula,Piso 1,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,D6-D13,Aula D6-D13,Aula,Piso 2,,,,2026-11-24
+D,Ingeniería Civil — Edificio D (Unidad Sur),Académico,24.0316587,-104.6460786,LQG,Lab. Química Profesional,Laboratorio,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,CT,Ciencias de la tierra,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,DII-6,Delegación sindical,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,A1-A4,Aula A1-A4,Aula,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,AG,Aula ING. Alejandro Guillots,Auditorio,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,C,Cesa,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,ME,Mantenimiento y equipo,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,SM,Servicios médicos,Servicio,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,AE,Actividades Extraescolares,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,SGA,Sistema de gestión de calidad y ambiental,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,SA,Sala de maquetas,Aula,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,SM,Sala de maestros,Aula,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,CA,Cubiculos arquitectura,Oficina,Planta Baja,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,A7,Aula de topografía,Laboratorio,Piso 1,,,,2026-11-24
+A,Arquitectura — Edificio A (Unidad Sur),Académico,24.0312839,-104.6468692,A8-A13,Aula A8-A13,Aula,Piso 1,,,,2026-11-24
+U,Módulo de Aulas U (Unidad Sur),Académico,,,U 1-4,Aulas U 1 a U 4,Aula,Por relevar,,,,
+H,Módulo de Aulas H (Unidad Sur),Académico,,,H 1-3,Aulas H 1 a H 3,Aula,Por relevar,,,,
+CI,Centro de Información (Biblioteca),Biblioteca e Información,,,,,Edificio,,,"Acervo bibliográfico, salas de lectura y cubículos de estudio.",,
+ADM,Edificio Administrativo y Servicios Escolares,Administrativo,,,,,Edificio,,,"Dirección, subdirecciones, Servicios Escolares y Gestión Tecnológica y Vinculación.",,
+EST,Estadio y Pista Atlética (Unidad Sur),Deporte y Cultura,,,,,Edificio,,,Estadio central y pista atlética en Unidad Sur.,,
+CAN,Canchas y Edificios Deportivos (Unidad Sur),Deporte y Cultura,,,,,Edificio,,,Zona de canchas deportivas en el lado oriente de Unidad Sur.,,
+BEIS,Campo de Beisbol (Unidad Norte),Deporte y Cultura,,,,,Edificio,,,Campo de beisbol en Unidad Norte junto a Av. Jesús García y unidad QB.,,
+PLZ,Plaza Cívica (Unidad Sur),Servicios Estudiantiles,,,,,Edificio,,,Plaza Cívica principal frente a Edificio A en Unidad Sur.,,
+CB,Departamento de ciencias básicas,Académico,24.0319027,-104.6451965,CB,Departamento de ciencias básicas,Oficina,Planta Baja,,,Brigada Servicio Social,2026-11-24
+PE,"Plaza del estudiante ""viborama """,Deporte y Cultura,24.0317814,-104.6457838,PE,"Plaza del estudiante "" viborama""",Servicio,Planta Baja,,,Brigada Servicio Social,2026-11-24
+C,Edificio C,Laboratorios,24.0312674,-104.6473198,LM,Laboratorio de microbiología,Laboratorio,Piso 2,,,Brigada Servicio Social,2026-11-24
+C,Edificio C,Laboratorios,24.0312674,-104.6473198,LB,Laboratorio de bioquímica,Laboratorio,Piso 1,,,Brigada Servicio Social,2026-11-24
+C,Edificio C,Laboratorios,24.0312674,-104.6473198,CD,Dep. Comunicación y difusión,Oficina,Planta Baja,,,Brigada Servicio Social,2026-11-24

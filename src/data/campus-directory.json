@@ -10,7 +10,12 @@
       "category": "Académico",
       "description": "Edificio principal A en Unidad Sur frente a Plaza Cívica. Alberga Prefectura, Actividades Extraescolares, Sociedad de Alumnos, Aula Alejandro Guillot, Ciencias de la Tierra, Ciencias Económico-Administrativas, Vestíbulo, Sala de Directores, Aulas de diseño y Delegación Sindical.",
       "matchKeywords": ["edificio principal", "edificio a", "guillot", "ciencias de la tierra", "economico administrativas", "prefectura"],
-      "customLatLng": null,
+      "customLatLng": {
+        "lat": 24.0312839,
+        "lng": -104.6468692
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
       "spaces": [
         {
           "id": "sur-a-prefectura",
@@ -21,7 +26,7 @@
         },
         {
           "id": "sur-a-extraescolares",
-          "code": "A-EXT",
+          "code": "AE",
           "name": "Departamento de Actividades Extraescolares",
           "kind": "Oficina",
           "floor": "Planta Baja"
@@ -35,14 +40,14 @@
         },
         {
           "id": "sur-a-guillot",
-          "code": "A-GUILLOT",
+          "code": "AG",
           "name": "Aula «Alejandro Guillot»",
           "kind": "Auditorio",
           "floor": "Planta Baja"
         },
         {
           "id": "sur-a-ciencias-tierra",
-          "code": "A-CT",
+          "code": "CT",
           "name": "Departamento de Ciencias de la Tierra",
           "kind": "Oficina",
           "floor": "Planta Baja"
@@ -84,10 +89,80 @@
         },
         {
           "id": "sur-a-delegacion-sindical",
-          "code": "A-SIND",
+          "code": "DII-6",
           "name": "Delegación Sindical",
           "kind": "Oficina",
           "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-a1-a4",
+          "code": "A1-A4",
+          "name": "Aulas A1 a A4",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-cesa",
+          "code": "CESA",
+          "name": "CESA",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-mantenimiento",
+          "code": "ME",
+          "name": "Mantenimiento y Equipo",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-servicios-medicos",
+          "code": "SM",
+          "name": "Servicios Médicos",
+          "kind": "Servicio",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-sga",
+          "code": "SGA",
+          "name": "Sistema de Gestión de Calidad y Ambiental",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-sala-maquetas",
+          "code": "SA",
+          "name": "Sala de Maquetas",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-sala-maestros",
+          "code": "A-MAESTROS",
+          "name": "Sala de Maestros",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-cubiculos-arq",
+          "code": "CA",
+          "name": "Cubículos Arquitectura",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-a-topografia",
+          "code": "A7",
+          "name": "Aula de Topografía",
+          "kind": "Laboratorio",
+          "floor": "Piso 1"
+        },
+        {
+          "id": "sur-a-a8-a13",
+          "code": "A8-A13",
+          "name": "Aulas A8 a A13",
+          "kind": "Aula",
+          "floor": "Piso 1"
         }
       ]
     },
@@ -96,10 +171,30 @@
       "code": "B",
       "name": "Centro de Cómputo (Unidad Sur)",
       "category": "Laboratorios",
-      "description": "Edificio B — Centro de Cómputo en Unidad Sur.",
-      "matchKeywords": ["centro de computo", "edificio b", "computo"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio B — Sistema y Centro de Cómputo y Sala de Titulación en Unidad Sur.",
+      "matchKeywords": ["centro de computo", "sistema de computo", "sala de titulacion", "edificio b", "computo"],
+      "customLatLng": {
+        "lat": 24.0321882,
+        "lng": -104.6472934
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-b-centro-computo",
+          "code": "B",
+          "name": "Centro de Cómputo",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-b-sala-titulacion",
+          "code": "B-TIT",
+          "name": "Sala de Titulación",
+          "kind": "Auditorio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-b-prima",
@@ -116,29 +211,74 @@
       "code": "B''",
       "name": "División de Estudios Profesionales (Unidad Sur)",
       "category": "Administrativo",
-      "description": "Edificio B'' — División de Estudios Profesionales en Unidad Sur.",
-      "matchKeywords": ["division de estudios profesionales", "estudios profesionales"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio b / B'' — División de Estudios Profesionales en Unidad Sur.",
+      "matchKeywords": ["division de estudios profesionales", "divicion de estudios profesionales", "estudios profesionales", "edificio b"],
+      "customLatLng": {
+        "lat": 24.0323044,
+        "lng": -104.6474245
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-b-div-estudios",
+          "code": "b",
+          "name": "División de Estudios Profesionales",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-c",
       "code": "C",
-      "name": "Edificio Rojo (Unidad Sur)",
-      "category": "Académico",
-      "description": "Edificio C — Edificio Rojo en Unidad Sur.",
-      "matchKeywords": ["edificio rojo", "edificio c"],
-      "customLatLng": null,
-      "spaces": []
+      "name": "Edificio C — Edificio Rojo y Laboratorios (Unidad Sur)",
+      "category": "Laboratorios",
+      "description": "Edificio C (Edificio Rojo) en Unidad Sur: Comunicación y Difusión, Laboratorio de Bioquímica y Laboratorio de Microbiología.",
+      "matchKeywords": ["edificio rojo", "edificio c", "microbiologia", "bioquimica", "comunicacion y difusion"],
+      "customLatLng": {
+        "lat": 24.0312674,
+        "lng": -104.6473198
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-c-comunicacion",
+          "code": "CD",
+          "name": "Dep. Comunicación y Difusión",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-c-bioquimica",
+          "code": "LB",
+          "name": "Laboratorio de Bioquímica",
+          "kind": "Laboratorio",
+          "floor": "Piso 1"
+        },
+        {
+          "id": "sur-c-microbiologia",
+          "code": "LM",
+          "name": "Laboratorio de Microbiología",
+          "kind": "Laboratorio",
+          "floor": "Piso 2"
+        }
+      ]
     },
     {
       "id": "itd-sur-d",
       "code": "D",
       "name": "Ciencias Básicas, Matemáticas, Física, aulas y laboratorios (Unidad Sur)",
       "category": "Académico",
-      "description": "Edificio D en Unidad Sur: Departamento de Ciencias Básicas, Centro de Matemáticas, Centro de Física, aulas y laboratorios.",
-      "matchKeywords": ["ciencias basicas", "matematicas", "fisica", "edificio d", "aulas d"],
-      "customLatLng": null,
+      "description": "Edificio D en Unidad Sur: Departamento de Ciencias Básicas, Centro de Matemáticas, Laboratorio de Física, Lab. Química Profesional, aulas de dibujo y aulas D1-D13.",
+      "matchKeywords": ["ciencias basicas", "matematicas", "fisica", "edificio d", "aulas d", "dibujo", "quimica profesional"],
+      "customLatLng": {
+        "lat": 24.0316587,
+        "lng": -104.6460786
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
       "spaces": [
         {
           "id": "sur-d-ciencias-basicas",
@@ -156,10 +296,38 @@
         },
         {
           "id": "sur-d-fisica",
-          "code": "D-FIS",
-          "name": "Centro de Física",
+          "code": "LF",
+          "name": "Laboratorio de Física",
           "kind": "Laboratorio",
-          "floor": "Por relevar"
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-d-quimica-prof",
+          "code": "LQG",
+          "name": "Lab. Química Profesional",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-d-d1-d5",
+          "code": "D1-D5",
+          "name": "Aulas D1 a D5",
+          "kind": "Aula",
+          "floor": "Piso 1"
+        },
+        {
+          "id": "sur-d-dibujo",
+          "code": "AD",
+          "name": "Aula de Dibujo 1-3",
+          "kind": "Aula",
+          "floor": "Piso 1"
+        },
+        {
+          "id": "sur-d-d6-d13",
+          "code": "D6-D13",
+          "name": "Aulas D6 a D13",
+          "kind": "Aula",
+          "floor": "Piso 2"
         }
       ]
     },
@@ -310,12 +478,25 @@
     {
       "id": "itd-sur-k",
       "code": "K",
-      "name": "Laboratorio de Alimentos (Unidad Sur)",
+      "name": "Dr. Carlos Casas Campillo — Lab. de Alimentos (Unidad Sur)",
       "category": "Laboratorios",
-      "description": "Edificio K — Laboratorio de Alimentos en Unidad Sur.",
-      "matchKeywords": ["laboratorio de alimentos", "alimentos", "edificio k"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio K (Dr. Carlos Casas Campillo) — Laboratorio de Alimentos en Unidad Sur.",
+      "matchKeywords": ["laboratorio de alimentos", "carlos casas campillo", "alimentos", "edificio k"],
+      "customLatLng": {
+        "lat": 24.031265,
+        "lng": -104.6474039
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-k-alimentos",
+          "code": "KA",
+          "name": "Lab. de Alimentos",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-l",
@@ -353,9 +534,29 @@
       "name": "Aulas de Ingeniería Civil y Arquitectura (Unidad Sur)",
       "category": "Académico",
       "description": "Edificio O — Aulas de Ingeniería Civil y Arquitectura en Unidad Sur (O 1-10).",
-      "matchKeywords": ["aulas o", "civil y arquitectura", "ingenieria civil"],
-      "customLatLng": null,
-      "spaces": []
+      "matchKeywords": ["aulas o", "civil y arquitectura", "ingenieria civil", "o1", "o6"],
+      "customLatLng": {
+        "lat": 24.0317882,
+        "lng": -104.6456992
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-o-o1-o5",
+          "code": "O1-O5",
+          "name": "Aulas O1 a O5",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-o-o6-o10",
+          "code": "O6-O10",
+          "name": "Aulas O6 a O10",
+          "kind": "Aula",
+          "floor": "Piso 1"
+        }
+      ]
     },
     {
       "id": "itd-sur-p",
@@ -374,38 +575,104 @@
       "category": "Laboratorios",
       "description": "Edificio Q — Planta Piloto de Ingeniería Bioquímica en Unidad Sur.",
       "matchKeywords": ["planta piloto", "bioquimica", "edificio q"],
-      "customLatLng": null,
-      "spaces": []
+      "customLatLng": {
+        "lat": 24.0314284,
+        "lng": -104.647444
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-q-planta-piloto",
+          "code": "Q",
+          "name": "Lab. Planta Piloto Bioquímica",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-r",
       "code": "R",
       "name": "Cubículos de Ingeniería Química (Unidad Sur)",
       "category": "Académico",
-      "description": "Edificio R — Cubículos de Ingeniería Química en Unidad Sur.",
-      "matchKeywords": ["cubiculos de ingenieria quimica", "edificio r"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio R — Módulos y Cubículos de Ingeniería Química en Unidad Sur.",
+      "matchKeywords": ["cubiculos de ingenieria quimica", "modulos ingenieria quimica", "edificio r"],
+      "customLatLng": {
+        "lat": 24.0317535,
+        "lng": -104.6475053
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-r-cubiculos",
+          "code": "R",
+          "name": "Módulos Ingeniería Química Cubículos",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-s",
       "code": "S",
       "name": "Módulo de aulas de Ingeniería (Unidad Sur)",
       "category": "Académico",
-      "description": "Edificio S — Módulo de aulas de Ingeniería en Unidad Sur (S 1-8).",
-      "matchKeywords": ["aulas s", "edificio s"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio S — Módulo de aulas de Administración, Gestión Empresarial e Ingeniería en Unidad Sur (S 1-8 y T9-T14 en Piso 2).",
+      "matchKeywords": ["aulas s", "edificio s", "s1", "s5", "t9", "administracion", "gestion empresarial"],
+      "customLatLng": {
+        "lat": 24.0315405,
+        "lng": -104.6452727
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-s-s1-s4",
+          "code": "S1-S4",
+          "name": "Aulas S1 a S4",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        },
+        {
+          "id": "sur-s-s5-s8",
+          "code": "S5-S8",
+          "name": "Aulas S5 a S8",
+          "kind": "Aula",
+          "floor": "Piso 2"
+        },
+        {
+          "id": "sur-s-t9-t14",
+          "code": "T9-T14",
+          "name": "Aulas T9 a T14",
+          "kind": "Aula",
+          "floor": "Piso 2"
+        }
+      ]
     },
     {
       "id": "itd-sur-t",
       "code": "T",
       "name": "Módulo de aulas de Ingeniería y cubículos (Unidad Sur)",
       "category": "Académico",
-      "description": "Edificio T — Módulo de aulas de Ingeniería y cubículos en Unidad Sur (T 1-14).",
-      "matchKeywords": ["aulas t", "edificio t"],
-      "customLatLng": null,
-      "spaces": []
+      "description": "Edificio T — Módulo de aulas de Administración, Gestión Empresarial e Ingeniería en Unidad Sur (T 1-14).",
+      "matchKeywords": ["aulas t", "edificio t", "t1", "administracion", "gestion empresarial"],
+      "customLatLng": {
+        "lat": 24.0313463,
+        "lng": -104.6459494
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-t-t1-t8",
+          "code": "T1-T8",
+          "name": "Aulas T1 a T8",
+          "kind": "Aula",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-u",
@@ -424,8 +691,21 @@
       "category": "Laboratorios",
       "description": "Edificio V — Laboratorio de Ingeniería Química en Unidad Sur.",
       "matchKeywords": ["laboratorio de ingenieria quimica", "edificio v"],
-      "customLatLng": null,
-      "spaces": []
+      "customLatLng": {
+        "lat": 24.032604,
+        "lng": -104.6476532
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-v-lab-quimica",
+          "code": "V",
+          "name": "Laboratorio de Ingeniería Química",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-w",
@@ -434,8 +714,21 @@
       "category": "Servicios Estudiantiles",
       "description": "Edificio W — Subestación eléctrica y cafetería en Unidad Sur.",
       "matchKeywords": ["subestacion", "cafeteria", "edificio w"],
-      "customLatLng": null,
-      "spaces": []
+      "customLatLng": {
+        "lat": 24.0330043,
+        "lng": -104.6476395
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-w-cafeteria",
+          "code": "W",
+          "name": "Cafetería",
+          "kind": "Servicio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-x",
@@ -443,9 +736,22 @@
       "name": "Taller de Máquinas y Herramientas (Unidad Sur)",
       "category": "Laboratorios",
       "description": "Edificio X — Taller de Máquinas y Herramientas en Unidad Sur.",
-      "matchKeywords": ["maquinas y herramientas", "taller", "edificio x"],
-      "customLatLng": null,
-      "spaces": []
+      "matchKeywords": ["maquinas y herramientas", "taller", "laboratorio x", "edificio x"],
+      "customLatLng": {
+        "lat": 24.0320233,
+        "lng": -104.647595
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-x-lab-x",
+          "code": "X",
+          "name": "Laboratorio X",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-sur-y",
@@ -454,8 +760,67 @@
       "category": "Laboratorios",
       "description": "Edificio Y — Laboratorio de Ingeniería Mecánica en Unidad Sur.",
       "matchKeywords": ["laboratorio de ingenieria mecanica", "edificio y"],
-      "customLatLng": null,
-      "spaces": []
+      "customLatLng": {
+        "lat": 24.0325493,
+        "lng": -104.6476954
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-y-lab-mecanica",
+          "code": "Y",
+          "name": "Laboratorio de Ingeniería Mecánica",
+          "kind": "Laboratorio",
+          "floor": "Planta Baja"
+        }
+      ]
+    },
+    {
+      "id": "itd-sur-cb",
+      "code": "CB",
+      "name": "Departamento de Ciencias Básicas (Unidad Sur)",
+      "category": "Académico",
+      "description": "Departamento de Ciencias Básicas en Unidad Sur.",
+      "matchKeywords": ["ciencias basicas", "departamento de ciencias basicas", "cb"],
+      "customLatLng": {
+        "lat": 24.0319027,
+        "lng": -104.6451965
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-cb-oficina",
+          "code": "CB",
+          "name": "Departamento de Ciencias Básicas",
+          "kind": "Oficina",
+          "floor": "Planta Baja"
+        }
+      ]
+    },
+    {
+      "id": "itd-sur-pe",
+      "code": "PE",
+      "name": "Plaza del Estudiante «Víborama» (Unidad Sur)",
+      "category": "Deporte y Cultura",
+      "description": "Plaza del Estudiante «Víborama» en Unidad Sur.",
+      "matchKeywords": ["plaza del estudiante", "viborama", "pe"],
+      "customLatLng": {
+        "lat": 24.0317814,
+        "lng": -104.6457838
+      },
+      "updatedBy": "Brigada Servicio Social",
+      "updatedAt": "2026-11-24",
+      "spaces": [
+        {
+          "id": "sur-pe-viborama",
+          "code": "PE",
+          "name": "Plaza del Estudiante «Víborama»",
+          "kind": "Servicio",
+          "floor": "Planta Baja"
+        }
+      ]
     },
     {
       "id": "itd-centro-informacion",

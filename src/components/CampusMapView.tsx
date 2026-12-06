@@ -66,8 +66,8 @@ function CampusMarkerItem({loc, isSelected, onMarkerClick}: MarkerItemProps) {
       ref={markerRef}
       position={loc.location}
       zIndex={isSelected ? 1100 : hasSpaces ? 500 : 100}
-      anchorPoint={AdvancedMarkerAnchorPoint.BOTTOM}
-      title={loc.name}
+      anchorPoint={AdvancedMarkerAnchorPoint.CENTER}
+      title={`${loc.code} — ${loc.name}`}
       onClick={() => {
         if (marker) {
           onMarkerClick(loc, marker);
@@ -75,40 +75,16 @@ function CampusMarkerItem({loc, isSelected, onMarkerClick}: MarkerItemProps) {
       }}
     >
       <div
-        className={`group flex cursor-pointer flex-col items-center transition-transform duration-150 ${
-          isSelected ? 'scale-110' : 'hover:scale-105'
+        className={`cursor-pointer rounded-full border-2 border-white shadow-md transition-transform duration-150 ${
+          isSelected
+            ? 'h-5 w-5 scale-110 bg-[#6F1D3A] ring-4 ring-[#6F1D3A]/25'
+            : isCommunity
+              ? 'h-3.5 w-3.5 bg-teal-700 hover:scale-125'
+              : hasSpaces
+                ? 'h-3.5 w-3.5 bg-slate-800 hover:scale-125'
+                : 'h-3.5 w-3.5 bg-slate-500 hover:scale-125'
         }`}
-      >
-        <div
-          className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold shadow-sm ${
-            isSelected
-              ? 'border-[#4a1025] bg-[#6F1D3A] text-white'
-              : isCommunity
-                ? 'border-teal-800 bg-teal-700 text-white'
-                : hasSpaces
-                  ? 'border-slate-300 bg-white text-slate-900'
-                  : 'border-slate-300 bg-slate-50/95 text-slate-700'
-          }`}
-        >
-          <span
-            className={`font-mono-tabular text-[11px] font-bold ${
-              isSelected || isCommunity ? 'text-white/90' : 'text-[#6F1D3A]'
-            }`}
-          >
-            {loc.code}
-          </span>
-          <span className="max-w-[130px] truncate">{loc.name}</span>
-        </div>
-        <div
-          className={`h-2 w-2 -translate-y-1 rotate-45 border-r border-b ${
-            isSelected
-              ? 'border-[#4a1025] bg-[#6F1D3A]'
-              : isCommunity
-                ? 'border-teal-800 bg-teal-700'
-                : 'border-slate-300 bg-white'
-          }`}
-        />
-      </div>
+      />
     </AdvancedMarker>
   );
 }
