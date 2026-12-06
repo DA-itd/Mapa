@@ -9,6 +9,7 @@ import {
 import {LocateFixed, PanelLeftClose, PanelLeftOpen, Plus} from 'lucide-react';
 import campusDirectorySeed from './data/campus-directory.json';
 import {CampusMapView, type MapPickMode} from './components/CampusMapView';
+import {FallbackCampusMapView} from './components/FallbackCampusMapView';
 import {
   CampusSidebar,
   type RouteEndpoint,
@@ -451,12 +452,57 @@ export default function App() {
     setDestinationEndpoint(originEndpoint);
   }, [originEndpoint, destinationEndpoint]);
 
+  const handleStartRouteToEndpoint = useCallback(
+    (dest: RouteEndpoint) => {
+      setDestinationEndpoint(dest);
+      setActiveTab('routes');
+      setSidebarOpen(true);
+      setFocusTarget({
+        lat: dest.coords.lat,
+        lng: dest.coords.lng,
+        zoom: 17,
+        ts: Date.now(),
+      });
+
+      if (!originEndpoint) {
+        const defaultEntrance: RouteEndpoint = {
+          label: 'Acceso Principal ITD (Blvd. Felipe Pescador)',
+          coords: {lat: 24.0314, lng: -104.6476},
+        };
+        setOriginEndpoint(defaultEntrance);
+
+        if (typeof navigator !== 'undefined' && navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const userLat = pos.coords.latitude;
+              const userLng = pos.coords.longitude;
+              // Snap to live GPS if user is within ~8 km of ITD Durango campus
+              const dLat = Math.abs(userLat - 24.0322);
+              const dLng = Math.abs(userLng - -104.6472);
+              if (dLat < 0.08 && dLng < 0.08) {
+                setOriginEndpoint({
+                  label: 'Mi ubicación actual (GPS)',
+                  coords: {lat: userLat, lng: userLng},
+                });
+              }
+            },
+            () => {
+              // Keep default campus entrance origin if GPS is unavailable
+            },
+            {enableHighAccuracy: true, timeout: 6000}
+          );
+        }
+      }
+    },
+    [originEndpoint]
+  );
+
   const activeStepLocation =
     guidedActive && computedRoute?.steps?.[activeStepIndex]?.startLocation
       ? computedRoute.steps[activeStepIndex].startLocation
       : null;
 
-  const isSurveyActive = !keyLoading && (surveyMode || !mapsApiKey);
+  const isSurveyActive = !keyLoading && surveyMode;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-50 text-slate-900">
@@ -591,6 +637,7 @@ export default function App() {
               destinationEndpoint={destinationEndpoint}
               onSetOriginEndpoint={setOriginEndpoint}
               onSetDestinationEndpoint={setDestinationEndpoint}
+              onStartRouteTo={handleStartRouteToEndpoint}
               onSwapEndpoints={handleSwapEndpoints}
               onPickMapPoint={(target) => setMapPickMode(target)}
               travelMode={travelMode}
@@ -604,7 +651,7 @@ export default function App() {
               onSelectStep={handleSelectStep}
               voiceEnabled={voiceEnabled}
               onToggleVoice={() => setVoiceEnabled((v) => !v)}
-              campusCenter={campusCenter}
+              campusCenter={campusCenter ?? {lat: 24.0322, lng: -104.6472}}
             />
           </div>
         )}
@@ -625,7 +672,7 @@ export default function App() {
             <FieldSurveyPanel
               buildings={effectiveBuildings}
               onSaveBuildings={handleSaveBuildings}
-              hasMapsKey={Boolean(mapsApiKey)}
+              hasMapsKey={true}
               onExitSurvey={() => setSurveyMode(false)}
               pickedCoords={pickedBuildingCoords}
               onClearPickedCoords={() => setPickedBuildingCoords(null)}
@@ -654,7 +701,7 @@ export default function App() {
               hasLocalChanges={localDirty}
               onResetToBase={handleResetToRepo}
             />
-          ) : (
+          ) : mapsApiKey ? (
             <APIProvider
               apiKey={mapsApiKey}
               libraries={['places', 'routes', 'marker']}
@@ -683,17 +730,45 @@ export default function App() {
                 onRouteError={setRouteError}
                 onStartRouteTo={(loc) => {
                   if (loc.location) {
-                    setDestinationEndpoint({
+                    handleStartRouteToEndpoint({
                       label: loc.name,
                       coords: loc.location,
                     });
-                    setActiveTab('routes');
-                    setSidebarOpen(true);
                   }
                 }}
                 focusTarget={focusTarget}
               />
             </APIProvider>
+          ) : (
+            <FallbackCampusMapView
+              locations={resolvedLocations}
+              selectedLocationId={selectedLocationId}
+              onSelectLocation={(loc) => {
+                setSelectedLocationId(loc.id);
+                setActiveTab('explore');
+                setSidebarOpen(true);
+              }}
+              mapPickMode={mapPickMode}
+              onMapPick={handleMapPick}
+              onCancelMapPick={() => setMapPickMode('none')}
+              routeOrigin={originEndpoint?.coords ?? null}
+              routeDestination={destinationEndpoint?.coords ?? null}
+              travelMode={travelMode}
+              activeStepIndex={activeStepIndex}
+              activeStepLocation={activeStepLocation}
+              onRouteComputed={handleRouteComputed}
+              onRouteLoading={setRouteLoading}
+              onRouteError={setRouteError}
+              onStartRouteTo={(loc) => {
+                if (loc.location) {
+                  handleStartRouteToEndpoint({
+                    label: loc.name,
+                    coords: loc.location,
+                  });
+                }
+              }}
+              focusTarget={focusTarget}
+            />
           )}
         </section>
       </main>
