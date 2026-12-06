@@ -618,15 +618,14 @@ export function FallbackCampusMapView({
   }, [locations]);
 
   return (
-    <div className="absolute inset-0 h-full w-full">
-      <div
-        ref={containerRef}
-        className={`h-full w-full z-0 ${
-          mapPickMode !== 'none'
-            ? '[&.leaflet-container]:!cursor-crosshair [&_.leaflet-grab]:!cursor-crosshair'
-            : ''
-        }`}
-      />
+    <div
+      className={`absolute inset-0 h-full w-full ${
+        mapPickMode !== 'none'
+          ? '[&_.leaflet-container]:!cursor-crosshair [&_.leaflet-grab]:!cursor-crosshair'
+          : ''
+      }`}
+    >
+      <div ref={containerRef} className="h-full w-full z-0" />
 
       {/* Map Pick Mode Floating Instruction */}
       {mapPickMode !== 'none' && (
