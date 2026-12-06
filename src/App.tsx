@@ -43,6 +43,20 @@ import {
   type CloudBuildingDoc,
   type CloudSpaceDoc,
 } from './utils/firestoreCampus';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {
+  deleteSupabaseSpaceById,
+  initSupabaseClient,
+  saveSupabaseBuildingWithSpaces,
+  saveSupabaseSurveyPoint,
+  signInSupabaseEmail,
+  signOutSupabase,
+  signUpSupabaseEmail,
+  subscribeSupabaseAuth,
+  subscribeSupabaseCampusData,
+  syncSupabaseBatch,
+  type SupabaseCloudUser,
+} from './utils/supabaseCampus';
 
 const BASE_BUILDINGS =
   campusDirectorySeed.buildings as CampusBuildingEntry[];
@@ -60,6 +74,15 @@ export default function App() {
   );
   const [localDirty, setLocalDirty] = useState<boolean>(() =>
     hasLocalOverrides()
+  );
+  const [supabaseClient, setSupabaseClient] = useState<SupabaseClient | null>(
+    () => initSupabaseClient()
+  );
+  const [supabaseConfigChecked, setSupabaseConfigChecked] = useState<boolean>(
+    () => Boolean(initSupabaseClient())
+  );
+  const [supabaseUser, setSupabaseUser] = useState<SupabaseCloudUser | null>(
+    null
   );
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -157,14 +180,59 @@ export default function App() {
   }, [mapsApiKey]);
 
   useEffect(() => {
+    if (supabaseClient) {
+      setSupabaseConfigChecked(true);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/supabase-config')
+      .then((res) => res.json())
+      .then((data: {url?: string; anonKey?: string}) => {
+        if (cancelled) return;
+        const client = initSupabaseClient(data.url, data.anonKey);
+        if (client) {
+          setSupabaseClient(client);
+        }
+      })
+      .catch(() => {
+        // Fallback cleanly when server config route is absent
+      })
+      .finally(() => {
+        if (!cancelled) setSupabaseConfigChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseClient]);
+
+  useEffect(() => {
+    if (supabaseClient) {
+      return subscribeSupabaseAuth(supabaseClient, (user) => {
+        setSupabaseUser(user);
+      });
+    }
     const unsub = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);
       setAuthReady(true);
     });
     return () => unsub();
-  }, []);
+  }, [supabaseClient]);
 
   useEffect(() => {
+    if (!supabaseConfigChecked) return;
+    if (supabaseClient) {
+      setCloudError(null);
+      return subscribeSupabaseCampusData(
+        supabaseClient,
+        (nextBuildings, nextSpaces) => {
+          setCloudBuildings(nextBuildings);
+          setCloudSpaces(nextSpaces);
+        },
+        (errMsg) => {
+          setCloudError(errMsg);
+        }
+      );
+    }
     if (!authReady) return;
     const unsub = subscribeCampusCloudData(
       (nextBuildings, nextSpaces) => {
@@ -176,7 +244,7 @@ export default function App() {
       }
     );
     return () => unsub();
-  }, [authReady]);
+  }, [supabaseConfigChecked, supabaseClient, authReady]);
 
   const effectiveBuildings = useMemo(
     () => mergeCloudIntoBuildings(buildings, cloudBuildings, cloudSpaces),
@@ -386,13 +454,78 @@ export default function App() {
     }
   }, []);
 
-  const handleSignOutGoogle = useCallback(async () => {
+  const handleSignInSupabase = useCallback(
+    async (email: string, password: string) => {
+      if (!supabaseClient) {
+        return {ok: false, message: 'Supabase no está configurado todavía.'};
+      }
+      setCloudError(null);
+      const res = await signInSupabaseEmail(supabaseClient, email, password);
+      if (!res.ok && res.message) {
+        setCloudError(res.message);
+      }
+      return res;
+    },
+    [supabaseClient]
+  );
+
+  const handleSignUpSupabase = useCallback(
+    async (email: string, password: string, fullName?: string) => {
+      if (!supabaseClient) {
+        return {ok: false, message: 'Supabase no está configurado todavía.'};
+      }
+      setCloudError(null);
+      const res = await signUpSupabaseEmail(
+        supabaseClient,
+        email,
+        password,
+        fullName
+      );
+      if (!res.ok && res.message) {
+        setCloudError(res.message);
+      }
+      return res;
+    },
+    [supabaseClient]
+  );
+
+  const handleSignOutCloud = useCallback(async () => {
     setCloudError(null);
+    if (supabaseClient) {
+      await signOutSupabase(supabaseClient);
+      return;
+    }
     await signOut(auth);
-  }, []);
+  }, [supabaseClient]);
 
   const handleCloudSaveBuilding = useCallback(
     async (building: CampusBuildingEntry): Promise<boolean> => {
+      if (supabaseClient) {
+        if (!supabaseUser) return false;
+        setCloudSyncing(true);
+        setCloudError(null);
+        try {
+          await saveSupabaseBuildingWithSpaces({
+            client: supabaseClient,
+            building,
+            uid: supabaseUser.uid,
+            displayName: supabaseUser.displayName,
+            cloudBuildings,
+            cloudSpaces,
+          });
+          return true;
+        } catch (err) {
+          setCloudError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo guardar en Supabase (quedó respaldado en tu navegador).'
+          );
+          return false;
+        } finally {
+          setCloudSyncing(false);
+        }
+      }
+
       if (!authUser || !authUser.emailVerified) return false;
       setCloudSyncing(true);
       setCloudError(null);
@@ -417,7 +550,7 @@ export default function App() {
         setCloudSyncing(false);
       }
     },
-    [authUser, cloudBuildings, cloudSpaces]
+    [supabaseClient, supabaseUser, authUser, cloudBuildings, cloudSpaces]
   );
 
   const handleCloudSaveSurveyPoint = useCallback(
@@ -426,6 +559,32 @@ export default function App() {
       newSpace: CampusSpace | null,
       surveyorLabel?: string
     ): Promise<boolean> => {
+      if (supabaseClient) {
+        if (!supabaseUser) return false;
+        setCloudSyncing(true);
+        setCloudError(null);
+        try {
+          await saveSupabaseSurveyPoint({
+            client: supabaseClient,
+            building,
+            newSpace,
+            uid: supabaseUser.uid,
+            displayName: surveyorLabel?.trim() || supabaseUser.displayName,
+            cloudBuildings,
+          });
+          return true;
+        } catch (err) {
+          setCloudError(
+            err instanceof Error
+              ? err.message
+              : 'Error de conexión con Supabase. El punto quedó guardado localmente.'
+          );
+          return false;
+        } finally {
+          setCloudSyncing(false);
+        }
+      }
+
       if (!authUser || !authUser.emailVerified) return false;
       setCloudSyncing(true);
       setCloudError(null);
@@ -451,11 +610,28 @@ export default function App() {
         setCloudSyncing(false);
       }
     },
-    [authUser, cloudBuildings]
+    [supabaseClient, supabaseUser, authUser, cloudBuildings]
   );
 
   const handleCloudDeleteSpace = useCallback(
     async (spaceId: string) => {
+      if (supabaseClient) {
+        if (!supabaseUser || !cloudSpaces.has(spaceId)) return;
+        setCloudSyncing(true);
+        try {
+          await deleteSupabaseSpaceById(supabaseClient, spaceId);
+        } catch (err) {
+          setCloudError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo eliminar el registro en Supabase.'
+          );
+        } finally {
+          setCloudSyncing(false);
+        }
+        return;
+      }
+
       if (!authUser || !authUser.emailVerified || !cloudSpaces.has(spaceId)) {
         return;
       }
@@ -468,11 +644,39 @@ export default function App() {
         setCloudSyncing(false);
       }
     },
-    [authUser, cloudSpaces]
+    [supabaseClient, supabaseUser, authUser, cloudSpaces]
   );
 
   const handleCloudSyncBatch = useCallback(
     async (listToSync: CampusBuildingEntry[], uploaderLabel?: string) => {
+      if (supabaseClient) {
+        if (!supabaseUser) {
+          return {buildingsSynced: 0, spacesSynced: 0, ok: false};
+        }
+        setCloudSyncing(true);
+        setCloudError(null);
+        try {
+          const res = await syncSupabaseBatch({
+            client: supabaseClient,
+            buildings: listToSync,
+            uid: supabaseUser.uid,
+            displayName: uploaderLabel?.trim() || supabaseUser.displayName,
+            cloudBuildings,
+            cloudSpaces,
+          });
+          return {...res, ok: true};
+        } catch (err) {
+          setCloudError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo subir el lote completo a Supabase. Puedes descargar JSON/CSV como respaldo.'
+          );
+          return {buildingsSynced: 0, spacesSynced: 0, ok: false};
+        } finally {
+          setCloudSyncing(false);
+        }
+      }
+
       if (!authUser || !authUser.emailVerified) {
         return {buildingsSynced: 0, spacesSynced: 0, ok: false};
       }
@@ -497,7 +701,7 @@ export default function App() {
         setCloudSyncing(false);
       }
     },
-    [authUser, cloudBuildings, cloudSpaces]
+    [supabaseClient, supabaseUser, authUser, cloudBuildings, cloudSpaces]
   );
 
   const handleResetToRepo = useCallback(() => {
@@ -564,6 +768,19 @@ export default function App() {
       : null;
 
   const isSurveyActive = !keyLoading && surveyMode;
+
+  const activeCloudUser = supabaseClient
+    ? supabaseUser
+      ? {uid: supabaseUser.uid, displayName: supabaseUser.displayName}
+      : null
+    : authUser && authUser.emailVerified
+      ? {
+          uid: authUser.uid,
+          displayName: authUser.displayName || authUser.email || 'Brigadista',
+        }
+      : null;
+
+  const cloudProvider = supabaseClient ? 'supabase' : 'firebase';
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-50 text-slate-900">
@@ -743,19 +960,15 @@ export default function App() {
                 setMapPickMode('pin-building');
               }}
               onFocusCoords={handleFocusCoords}
-              cloudUser={
-                authUser && authUser.emailVerified
-                  ? {
-                      uid: authUser.uid,
-                      displayName: authUser.displayName || authUser.email || 'Brigadista',
-                    }
-                  : null
-              }
+              cloudProvider={cloudProvider}
+              cloudUser={activeCloudUser}
               cloudSyncing={cloudSyncing}
               cloudError={cloudError}
               cloudSpacesCount={cloudSpaces.size}
               onSignInGoogle={handleSignInGoogle}
-              onSignOutGoogle={handleSignOutGoogle}
+              onSignInSupabase={handleSignInSupabase}
+              onSignUpSupabase={handleSignUpSupabase}
+              onSignOutGoogle={handleSignOutCloud}
               onCloudSaveSurveyPoint={handleCloudSaveSurveyPoint}
               onCloudDeleteSpace={handleCloudDeleteSpace}
               onCloudSyncBatch={handleCloudSyncBatch}
@@ -851,18 +1064,14 @@ export default function App() {
         onResetToRepo={handleResetToRepo}
         hasLocalChanges={localDirty}
         initialDraft={pendingDraft}
-        cloudUser={
-          authUser && authUser.emailVerified
-            ? {
-                uid: authUser.uid,
-                displayName: authUser.displayName || authUser.email || 'Brigadista',
-              }
-            : null
-        }
+        cloudProvider={cloudProvider}
+        cloudUser={activeCloudUser}
         cloudSyncing={cloudSyncing}
         cloudError={cloudError}
         onSignInGoogle={handleSignInGoogle}
-        onSignOutGoogle={handleSignOutGoogle}
+        onSignInSupabase={handleSignInSupabase}
+        onSignUpSupabase={handleSignUpSupabase}
+        onSignOutGoogle={handleSignOutCloud}
         onCloudSaveBuilding={handleCloudSaveBuilding}
         onCloudSyncBatch={handleCloudSyncBatch}
       />

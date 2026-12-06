@@ -51,8 +51,8 @@ export interface CloudBuildingDoc {
   updatedBy?: string;
   createdByUid: string;
   updatedByUid: string;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: Timestamp | string;
+  updatedAt?: Timestamp | string;
 }
 
 export interface CloudSpaceDoc {
@@ -67,8 +67,8 @@ export interface CloudSpaceDoc {
   visibility: 'public';
   createdByName?: string;
   createdByUid: string;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: Timestamp | string;
+  updatedAt?: Timestamp | string;
 }
 
 export function sanitizeFirestoreId(rawId: string, prefix = 'itd'): string {
@@ -111,8 +111,10 @@ function sanitizeLatLng(
   };
 }
 
-function formatDocDate(ts?: Timestamp): string | undefined {
-  if (!ts || typeof ts.toDate !== 'function') return undefined;
+function formatDocDate(ts?: Timestamp | string): string | undefined {
+  if (!ts) return undefined;
+  if (typeof ts === 'string') return ts.slice(0, 10);
+  if (typeof ts.toDate !== 'function') return undefined;
   return ts.toDate().toISOString().slice(0, 10);
 }
 

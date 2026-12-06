@@ -43,10 +43,20 @@ interface ContributeModalProps {
   onResetToRepo: () => void;
   hasLocalChanges: boolean;
   initialDraft?: CampusBuildingEntry | null;
+  cloudProvider?: 'supabase' | 'firebase';
   cloudUser?: {uid: string; displayName: string} | null;
   cloudSyncing?: boolean;
   cloudError?: string | null;
   onSignInGoogle?: () => Promise<void>;
+  onSignInSupabase?: (
+    email: string,
+    password: string
+  ) => Promise<{ok: boolean; message?: string}>;
+  onSignUpSupabase?: (
+    email: string,
+    password: string,
+    fullName?: string
+  ) => Promise<{ok: boolean; needsConfirmation?: boolean; message?: string}>;
   onSignOutGoogle?: () => Promise<void>;
   onCloudSaveBuilding?: (building: CampusBuildingEntry) => Promise<boolean | void>;
   onCloudSyncBatch?: (
@@ -100,10 +110,13 @@ export function ContributeModal({
   onResetToRepo,
   hasLocalChanges,
   initialDraft,
+  cloudProvider = 'firebase',
   cloudUser,
   cloudSyncing = false,
   cloudError = null,
   onSignInGoogle,
+  onSignInSupabase,
+  onSignUpSupabase,
   onSignOutGoogle,
   onCloudSaveBuilding,
   onCloudSyncBatch,
@@ -121,6 +134,11 @@ export function ContributeModal({
   const [coordPasteInput, setCoordPasteInput] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [showAuthForm, setShowAuthForm] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authFeedback, setAuthFeedback] = useState<string | null>(null);
   const [mergeStatus, setMergeStatus] = useState<{
     summary: string;
     errors: string[];
@@ -356,17 +374,23 @@ export function ContributeModal({
         ok !== false
           ? {
               kind: 'success',
-              text: 'Guardado y sincronizado en la nube. Ya es visible para todos en el mapa.',
+              text:
+                cloudProvider === 'supabase'
+                  ? 'Guardado y sincronizado en Supabase. Ya es visible para todos en el mapa.'
+                  : 'Guardado y sincronizado en la nube. Ya es visible para todos en el mapa.',
             }
           : {
               kind: 'warn',
-              text: 'Guardado localmente, pero falló la sincronización con la nube. Revisa tu conexión o sesión Google.',
+              text: 'Guardado localmente, pero falló la sincronización con la nube. Revisa tu conexión o sesión.',
             }
       );
     } else {
       setSavedNotice({
         kind: 'warn',
-        text: 'Guardado solo en este navegador. Conecta Google arriba ("Conectar Google (Nube)") para que aparezca a todos en la web y en Vercel.',
+        text:
+          cloudProvider === 'supabase'
+            ? 'Guardado solo en este navegador. Conecta Supabase arriba ("Conectar Supabase") para que aparezca a todos.'
+            : 'Guardado solo en este navegador. Conecta tu cuenta en la nube arriba para que aparezca a todos en la web y en Vercel.',
       });
     }
     setTimeout(() => setSavedNotice(null), 5000);
@@ -530,7 +554,9 @@ export function ContributeModal({
               <>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800">
                   <Cloud className="h-3.5 w-3.5 text-emerald-700" />
-                  {cloudSyncing ? 'Sincronizando...' : cloudUser.displayName}
+                  {cloudSyncing
+                    ? 'Sincronizando...'
+                    : `${cloudProvider === 'supabase' ? 'Supabase · ' : ''}${cloudUser.displayName}`}
                 </span>
                 {onSignOutGoogle && (
                   <button
@@ -543,6 +569,18 @@ export function ContributeModal({
                   </button>
                 )}
               </>
+            ) : cloudProvider === 'supabase' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAuthForm((v) => !v);
+                  setAuthFeedback(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6F1D3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#58162d] whitespace-nowrap"
+              >
+                <CloudOff className="h-3.5 w-3.5" />
+                {showAuthForm ? 'Ocultar acceso' : 'Conectar Supabase'}
+              </button>
             ) : (
               onSignInGoogle && (
                 <button
@@ -558,6 +596,72 @@ export function ContributeModal({
             )}
           </div>
         </div>
+
+        {cloudProvider === 'supabase' && !cloudUser && showAuthForm && (
+          <div className="border-b border-slate-200 bg-slate-50/80 px-6 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="Correo brigadista (ej. brigada@itdurango.edu.mx)"
+                className="min-w-[190px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#6F1D3A] focus:outline-none"
+              />
+              <input
+                type="password"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder="Contraseña"
+                className="min-w-[130px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-[#6F1D3A] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={authSubmitting || !authEmail.trim() || !authPassword}
+                onClick={async () => {
+                  if (!onSignInSupabase) return;
+                  setAuthSubmitting(true);
+                  setAuthFeedback(null);
+                  const res = await onSignInSupabase(authEmail, authPassword);
+                  setAuthSubmitting(false);
+                  if (res.ok) {
+                    setShowAuthForm(false);
+                    setAuthPassword('');
+                  } else if (res.message) {
+                    setAuthFeedback(res.message);
+                  }
+                }}
+                className="rounded-lg bg-[#6F1D3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#58162d] disabled:opacity-50"
+              >
+                {authSubmitting ? 'Entrando...' : 'Entrar'}
+              </button>
+              <button
+                type="button"
+                disabled={authSubmitting || !authEmail.trim() || authPassword.length < 6}
+                onClick={async () => {
+                  if (!onSignUpSupabase) return;
+                  setAuthSubmitting(true);
+                  setAuthFeedback(null);
+                  const res = await onSignUpSupabase(authEmail, authPassword);
+                  setAuthSubmitting(false);
+                  if (res.ok && !res.needsConfirmation) {
+                    setShowAuthForm(false);
+                    setAuthPassword('');
+                  } else if (res.message) {
+                    setAuthFeedback(res.message);
+                  }
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Crear cuenta
+              </button>
+            </div>
+            {authFeedback && (
+              <p className="mt-1.5 text-[11px] font-medium text-amber-900">
+                {authFeedback}
+              </p>
+            )}
+          </div>
+        )}
 
         {cloudError && (
           <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs font-medium text-amber-950">

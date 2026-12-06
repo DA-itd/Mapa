@@ -34,6 +34,18 @@ app.get('/api/maps-config', (_req, res) => {
   res.json({apiKey});
 });
 
+app.get('/api/supabase-config', (_req, res) => {
+  const url =
+    process.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    '';
+  const anonKey =
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    '';
+  res.json({url, anonKey});
+});
+
 app.post('/api/maps-grounding', async (req, res) => {
   const ai = getGeminiClient();
   if (!ai) {
