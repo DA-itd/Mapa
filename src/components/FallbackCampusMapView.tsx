@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {Compass, ExternalLink, Layers, MapPin, Navigation, Plus, X} from 'lucide-react';
+import {Compass, Layers, MapPin, Navigation, Plus, X} from 'lucide-react';
 import type {
   ComputedRouteResult,
   ResolvedCampusLocation,
@@ -37,8 +37,26 @@ interface FallbackCampusMapViewProps {
   focusTarget: {lat: number; lng: number; zoom?: number; ts: number} | null;
 }
 
-const ITD_CAMPUS_CENTER: [number, number] = [24.0322, -104.6472];
-const ITD_DEFAULT_ZOOM = 16;
+const ITD_CAMPUS_CENTER: [number, number] = [24.0322, -104.6468];
+const ITD_DEFAULT_ZOOM = 17;
+
+const STREET_TILE_PROVIDERS = [
+  {
+    url: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+    maxNativeZoom: 20,
+    attribution: '&copy; OpenStreetMap contributors &amp; OSM France',
+  },
+  {
+    url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+    maxNativeZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors',
+  },
+  {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    maxNativeZoom: 19,
+    attribution: 'Tiles &copy; Esri',
+  },
+] as const;
 
 function escapeHtml(raw: string): string {
   return raw
@@ -159,6 +177,7 @@ export function FallbackCampusMapView({
   const fittedInitialRef = useRef(false);
 
   const [mapTypeId, setMapTypeId] = useState<'roadmap' | 'hybrid'>('roadmap');
+  const [streetProviderIndex, setStreetProviderIndex] = useState(0);
   const [infoLoc, setInfoLoc] = useState<ResolvedCampusLocation | null>(null);
 
   const mapPickModeRef = useRef(mapPickMode);
@@ -210,7 +229,7 @@ export function FallbackCampusMapView({
     };
   }, []);
 
-  // Switch tile layer between street (OSM) and satellite (Esri World Imagery)
+  // Switch tile layer between street (OSM-FR with automatic fallback) and satellite (Esri World Imagery)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -219,25 +238,39 @@ export function FallbackCampusMapView({
       tileLayerRef.current.removeFrom(map);
     }
 
-    const url =
+    const provider =
       mapTypeId === 'hybrid'
-        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        ? {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            maxNativeZoom: 18,
+            attribution: 'Tiles &copy; Esri',
+          }
+        : STREET_TILE_PROVIDERS[
+            Math.min(streetProviderIndex, STREET_TILE_PROVIDERS.length - 1)
+          ];
 
-    const attribution =
-      mapTypeId === 'hybrid'
-        ? 'Tiles &copy; Esri'
-        : '&copy; OpenStreetMap contributors';
-
-    const layer = L.tileLayer(url, {
-      maxNativeZoom: mapTypeId === 'hybrid' ? 18 : 19,
+    let errorCount = 0;
+    const layer = L.tileLayer(provider.url, {
+      maxNativeZoom: provider.maxNativeZoom,
       maxZoom: 21,
       keepBuffer: 4,
-      attribution,
-    }).addTo(map);
+      attribution: provider.attribution,
+    });
 
+    if (mapTypeId === 'roadmap' && streetProviderIndex < STREET_TILE_PROVIDERS.length - 1) {
+      layer.on('tileerror', () => {
+        errorCount += 1;
+        if (errorCount >= 4) {
+          setStreetProviderIndex((idx) =>
+            idx < STREET_TILE_PROVIDERS.length - 1 ? idx + 1 : idx
+          );
+        }
+      });
+    }
+
+    layer.addTo(map);
     tileLayerRef.current = layer;
-  }, [mapTypeId]);
+  }, [mapTypeId, streetProviderIndex]);
 
   // Render campus building markers
   useEffect(() => {
@@ -274,14 +307,17 @@ export function FallbackCampusMapView({
     }
 
     if (!fittedInitialRef.current && pinnedCoords.length > 0) {
-      fittedInitialRef.current = true;
-      if (pinnedCoords.length === 1) {
-        map.setView(pinnedCoords[0], 17);
-      } else {
-        map.fitBounds(L.latLngBounds(pinnedCoords), {
-          padding: [48, 48],
-          maxZoom: 18,
-        });
+      const size = map.getSize();
+      if (size.x > 160 && size.y > 160) {
+        fittedInitialRef.current = true;
+        if (pinnedCoords.length === 1) {
+          map.setView(pinnedCoords[0], 17);
+        } else {
+          map.fitBounds(L.latLngBounds(pinnedCoords), {
+            padding: [48, 48],
+            maxZoom: 18,
+          });
+        }
       }
     }
   }, [locations, selectedLocationId]);
@@ -581,85 +617,79 @@ export function FallbackCampusMapView({
     }
   }, [locations]);
 
-  const pinnedCount = locations.filter((l) => l.location !== null).length;
-
   return (
     <div className="absolute inset-0 h-full w-full">
       <div
         ref={containerRef}
         className={`h-full w-full z-0 ${
           mapPickMode !== 'none'
-            ? 'cursor-crosshair [&_.leaflet-container]:!cursor-crosshair [&_.leaflet-grab]:!cursor-crosshair'
+            ? '[&.leaflet-container]:!cursor-crosshair [&_.leaflet-grab]:!cursor-crosshair'
             : ''
         }`}
       />
 
       {/* Map Pick Mode Floating Instruction */}
       {mapPickMode !== 'none' && (
-        <div className="pointer-events-auto absolute top-4 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 shadow-lg">
+        <div className="pointer-events-auto absolute top-4 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm text-amber-950 shadow-lg max-w-[92%]">
           <MapPin className="h-4 w-4 shrink-0 text-amber-700" />
-          <span className="font-medium">
+          <span className="font-semibold">
             {mapPickMode === 'origin'
-              ? 'Haz clic en el mapa para fijar el punto de origen'
+              ? 'Toca el mapa para fijar tu punto de origen'
               : mapPickMode === 'destination'
-                ? 'Haz clic en el mapa para fijar el punto de destino'
-                : 'Haz clic en el mapa sobre el nuevo lugar para ubicarlo'}
+                ? 'Toca el mapa para fijar tu destino'
+                : 'Toca el mapa sobre el lugar para ubicarlo'}
           </span>
           <button
             type="button"
             onClick={onCancelMapPick}
-            className="rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 whitespace-nowrap shrink-0"
+            className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 whitespace-nowrap shrink-0"
           >
             Cancelar
           </button>
         </div>
       )}
 
-      {/* Top-Right Map Controls */}
-      <div className="absolute top-4 right-4 z-[450] flex flex-col gap-2">
+      {/* Top-Right Essential Map Controls */}
+      <div className="absolute top-3 right-3 z-[450] flex flex-col gap-2">
         <button
           type="button"
           onClick={() =>
             setMapTypeId((prev) => (prev === 'roadmap' ? 'hybrid' : 'roadmap'))
           }
-          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50 whitespace-nowrap"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 shadow-md hover:bg-slate-50 whitespace-nowrap"
         >
           <Layers className="h-4 w-4 text-[#6F1D3A]" />
-          {mapTypeId === 'roadmap' ? 'Vista Satélite' : 'Vista Mapa'}
+          {mapTypeId === 'roadmap' ? 'Satélite' : 'Mapa'}
         </button>
 
         <button
           type="button"
           onClick={handleRecenterCampus}
-          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50 whitespace-nowrap"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-[#6F1D3A] px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-[#58162d] whitespace-nowrap"
         >
-          <Compass className="h-4 w-4 text-[#6F1D3A]" />
-          Centrar Campus ITD
+          <Compass className="h-4 w-4" />
+          Centrar ITD
         </button>
 
         {onQuickPinNewPlace && (
           <button
             type="button"
             onClick={onQuickPinNewPlace}
-            className="flex items-center gap-2 rounded-lg border border-[#6F1D3A]/20 bg-[#6F1D3A] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#58162d] whitespace-nowrap"
+            className="flex items-center gap-2 rounded-xl border border-[#6F1D3A]/20 bg-[#6F1D3A] px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-[#58162d] whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
             Ubicar nuevo lugar
           </button>
         )}
-
-        <div className="rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm tabular-nums">
-          {pinnedCount} de {locations.length} puntos en mapa
-        </div>
       </div>
 
       {/* Selected Building Floating Info Card */}
       {infoLoc && infoLoc.location && (
-        <div className="pointer-events-auto absolute bottom-4 left-4 right-4 z-[450] max-w-sm rounded-xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-lg md:right-auto">
+        <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-[450] max-w-sm rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-xl md:bottom-4 md:left-4 md:right-auto">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-slate-500">
-                <span className="font-mono-tabular font-semibold text-[#6F1D3A]">
+                <span className="font-mono-tabular font-bold text-[#6F1D3A]">
                   {infoLoc.code}
                 </span>{' '}
                 · {infoLoc.category}
@@ -672,7 +702,7 @@ export function FallbackCampusMapView({
               type="button"
               onClick={() => setInfoLoc(null)}
               aria-label="Cerrar tarjeta"
-              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X className="h-4 w-4" />
             </button>
@@ -681,34 +711,25 @@ export function FallbackCampusMapView({
             {infoLoc.description}
           </p>
           {infoLoc.spaces.length > 0 && (
-            <div className="mt-1.5 text-xs font-medium text-slate-700 tabular-nums">
+            <div className="mt-1.5 text-xs font-semibold text-slate-700 tabular-nums">
               {infoLoc.spaces.length}{' '}
               {infoLoc.spaces.length === 1
                 ? 'área registrada'
                 : 'áreas registradas'}
             </div>
           )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-3">
             <button
               type="button"
               onClick={() => {
                 onStartRouteTo(infoLoc);
                 setInfoLoc(null);
               }}
-              className="inline-flex items-center gap-1 rounded-md bg-[#6F1D3A] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#58162d]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6F1D3A] px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#58162d]"
             >
-              <Navigation className="h-3 w-3" />
-              Ir aquí
+              <Navigation className="h-4 w-4" />
+              Cómo llegar aquí
             </button>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${infoLoc.location.lat},${infoLoc.location.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <ExternalLink className="h-3 w-3" />
-              Abrir en Google Maps
-            </a>
           </div>
         </div>
       )}
