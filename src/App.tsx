@@ -105,7 +105,9 @@ export default function App() {
   // UI navigation state
   const [activeTab, setActiveTab] = useState<SidebarTab>('explore');
   const [surveyMode, setSurveyMode] = useState<boolean>(false);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : false
+  );
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(
     null
   );
@@ -337,12 +339,18 @@ export default function App() {
           coords,
         });
         setMapPickMode('none');
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setSidebarOpen(true);
+        }
       } else if (mapPickMode === 'destination') {
         setDestinationEndpoint({
           label: `Punto en mapa (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)})`,
           coords,
         });
         setMapPickMode('none');
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setSidebarOpen(true);
+        }
       } else if (mapPickMode === 'pin-building') {
         setPickedBuildingCoords(coords);
         setMapPickMode('none');
@@ -885,7 +893,12 @@ export default function App() {
               onSetDestinationEndpoint={setDestinationEndpoint}
               onStartRouteTo={handleStartRouteToEndpoint}
               onSwapEndpoints={handleSwapEndpoints}
-              onPickMapPoint={(target) => setMapPickMode(target)}
+              onPickMapPoint={(target) => {
+                setMapPickMode(target);
+                if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                  setSidebarOpen(false);
+                }
+              }}
               travelMode={travelMode}
               onChangeTravelMode={setTravelMode}
               computedRoute={computedRoute}
@@ -956,7 +969,9 @@ export default function App() {
                 onSelectLocation={(loc) => {
                   setSelectedLocationId(loc.id);
                   setActiveTab('explore');
-                  setSidebarOpen(true);
+                  if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                    setSidebarOpen(true);
+                  }
                 }}
                 onPlacesDiscovered={handlePlacesDiscovered}
                 mapPickMode={mapPickMode}
@@ -988,7 +1003,9 @@ export default function App() {
               onSelectLocation={(loc) => {
                 setSelectedLocationId(loc.id);
                 setActiveTab('explore');
-                setSidebarOpen(true);
+                if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+                  setSidebarOpen(true);
+                }
               }}
               mapPickMode={mapPickMode}
               onMapPick={handleMapPick}

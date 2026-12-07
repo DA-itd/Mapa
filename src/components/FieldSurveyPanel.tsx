@@ -7,8 +7,10 @@ import {
   ChevronUp,
   Cloud,
   CloudOff,
+  Copy,
   Crosshair,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   FileUp,
   ListChecks,
@@ -32,6 +34,7 @@ import type {
   CampusSpace,
   SpaceKind,
 } from '../types/campus';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   buildDirectoryCsvExport,
   buildDirectoryExportJson,
@@ -222,6 +225,7 @@ export function FieldSurveyPanel({
   const [buildingSearch, setBuildingSearch] = useState('');
   const [showInlinePicker, setShowInlinePicker] = useState(false);
   const [showAuthForm, setShowAuthForm] = useState(false);
+  const [domainCopied, setDomainCopied] = useState(false);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
@@ -712,6 +716,55 @@ export function FieldSurveyPanel({
                 </>
               )}
             </div>
+
+            {!cloudUser &&
+              cloudProvider === 'firebase' &&
+              cloudError &&
+              (cloudError.includes('Authorized domains') ||
+                cloudError.includes('no está autorizado')) &&
+              typeof window !== 'undefined' && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                  <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-semibold">
+                    {window.location.hostname}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          window.location.hostname
+                        );
+                        setDomainCopied(true);
+                        setTimeout(() => setDomainCopied(false), 2000);
+                      } catch {
+                        // Clipboard fallback ignored
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-950 hover:bg-amber-100"
+                  >
+                    {domainCopied ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-700" />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copiar dominio
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded bg-[#6F1D3A] px-2 py-0.5 font-semibold text-white hover:bg-[#58162d]"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Autorizar en Firebase Auth
+                  </a>
+                </div>
+              )}
 
             {cloudProvider === 'supabase' && !cloudUser && showAuthForm && (
               <div className="mt-2.5 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">

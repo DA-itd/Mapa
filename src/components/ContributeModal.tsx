@@ -6,6 +6,7 @@ import {
   Copy,
   Crosshair,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   FileUp,
   LocateFixed,
@@ -16,6 +17,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import type {
   BuildingCategory,
   CampusBuildingEntry,
@@ -125,6 +127,7 @@ export function ContributeModal({
   const [selectedId, setSelectedId] = useState<string>('__new__');
   const [draft, setDraft] = useState<CampusBuildingEntry>(createEmptyBuilding);
   const [copied, setCopied] = useState(false);
+  const [domainCopied, setDomainCopied] = useState(false);
   const [savedNotice, setSavedNotice] = useState<{
     kind: 'success' | 'warn';
     text: string;
@@ -666,8 +669,58 @@ export function ContributeModal({
         )}
 
         {cloudError && (
-          <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-xs font-medium text-amber-950">
-            {cloudError}
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-xs text-amber-950">
+            <p className="font-medium">{cloudError}</p>
+            {(cloudError.includes('Authorized domains') ||
+              cloudError.includes('no está autorizado')) &&
+              typeof window !== 'undefined' && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <code className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950">
+                    {window.location.hostname}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          window.location.hostname
+                        );
+                        setDomainCopied(true);
+                        setTimeout(() => setDomainCopied(false), 2000);
+                      } catch {
+                        // Clipboard fallback ignored
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
+                  >
+                    {domainCopied ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-700" />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copiar dominio
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md bg-[#6F1D3A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#58162d]"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Autorizar en Firebase Auth
+                  </a>
+                  <span className="w-full text-[11px] text-amber-900">
+                    Tip: mientras autorizas el dominio en Firebase, puedes seguir
+                    fijando todos tus puntos con <strong>Guardar cambios</strong>{' '}
+                    y exportarlos en <strong>2. Unificar y Exportar</strong>.
+                  </span>
+                </div>
+              )}
           </div>
         )}
 
